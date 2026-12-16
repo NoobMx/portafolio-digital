@@ -1,0 +1,66 @@
+# Changelog — Portafolio Digital
+
+Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado [SemVer](https://semver.org/lang/es/).
+
+---
+
+## [Sin publicar]
+
+### Pendiente
+- Autenticación en la API (POST/PUT/DELETE abiertos).
+- PUT y DELETE en `experiencia.php` (editar/eliminar experiencia no funciona como se espera).
+- Mover credenciales a `.env` y la URL de la API a `VITE_API_URL`.
+- Limpieza de archivos `_old`, `conexion_local.php` y tabla `certificaciones`.
+
+---
+
+## [1.2.0] — 2026-10-26
+
+### Agregado
+- Carrusel de imágenes en el modal de detalle de proyecto: flechas, contador, miniaturas y teclado.
+- Indicador de cantidad de imágenes en la tarjeta del proyecto.
+- Galería del carrusel en el admin: agregar por URL, reordenar con flechas y quitar.
+
+### Cambiado
+- Botones "Nuevo Registro" y "Agregar Archivo" con el estilo de "Nuevo Proyecto" (`btn-add-project`).
+- Encabezados de las pestañas Experiencia y Archivos igualados al de Proyectos (título, subtítulo, contenedor y espaciado).
+- Título "Gestionar Experiencia y Educación" → "Experiencia y Educación".
+
+### Base de datos
+```sql
+ALTER TABLE proyectos ADD COLUMN imagenes JSONB NOT NULL DEFAULT '[]'::jsonb;
+```
+Correr en local y en Railway **antes** de desplegar el backend.
+
+### Archivos
+- `backend/models/Proyecto.php`, `backend/public/proyectos.php`
+- `frontend/src/components/Portafolio.vue`, `frontend/src/components/Home.vue`
+
+---
+
+## [1.1.0] — 2026-10-26
+
+### Agregado
+- Modal de detalle de proyecto ("Ver más") en la vista pública.
+- Foto de perfil administrable: categoría `foto_perfil` en `files` y conversión automática de links de Google Drive.
+- Botón para maximizar el modal de proyectos en el admin.
+
+### Cambiado
+- Tarjetas de proyectos de tamaño uniforme: imagen de 200px, título en 2 líneas, descripción en 3 líneas, máximo 3 tecnologías visibles.
+- Modal de proyectos del admin más ancho (`modal-lg`); descripción con más renglones.
+- La foto de perfil siempre se ve circular y del mismo tamaño.
+
+### Corregido
+- `backend/public/index.php`: usaba `$database` en lugar de `$db`.
+
+### Archivos
+- `frontend/src/components/Portafolio.vue`, `frontend/src/components/Home.vue`, `backend/public/index.php`
+
+---
+
+## [1.0.0] — 2026-10 (primer despliegue)
+
+### Agregado
+- Primera versión en producción (Railway).
+- Vista pública, login y panel de administración (proyectos, experiencia y archivos).
+- `conexion.php` con variables de entorno de Railway y valores locales de respaldo.
