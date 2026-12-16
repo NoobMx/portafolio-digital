@@ -1,0 +1,6 @@
+# Configuración local de cada PC (contiene contraseñas)
+backend/config/local.php
+
+# Respaldos de base de datos
+database/respaldo_*.sql
+*.dump

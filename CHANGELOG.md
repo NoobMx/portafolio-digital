@@ -9,12 +9,25 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 ### Pendiente
 - Autenticación en la API (POST/PUT/DELETE abiertos).
 - PUT y DELETE en `experiencia.php` (editar/eliminar experiencia no funciona como se espera).
-- Mover credenciales a `.env` y la URL de la API a `VITE_API_URL`.
+- Mover la URL de la API a `VITE_API_URL`.
 - Limpieza de archivos `_old`, `conexion_local.php` y tabla `certificaciones`.
+
+---
+
+## [1.2.1] — 2026-12-16
+
+### Corregido
+- Conexión a la BD con reintentos (hasta ~20 s) para esperar a que Postgres despierte en Railway Free. Si la contraseña o la BD son incorrectas, falla de inmediato.
+- El error de conexión ya no expone la dirección interna de la BD; el detalle va a los logs del servidor.
+
+### Cambiado
+- Configuración local por PC en `backend/config/local.php` (ignorado por Git). Plantilla: `local.example.php`. La contraseña local ya no está en el código.
+- `.gitignore` en la raíz del repo (`local.php` y respaldos de BD).
 
 ### Despliegue
 - 2026-12-15: Railway cambiado del plan de prueba al plan Free (5 USD de uso al mes).
 - 2026-12-15: Postgres había quedado detenido al terminar la prueba; se volvió a desplegar ("Deploy database"). Datos intactos en `postgres-volume`.
+- 2026-12-16: Railway Free no permite desactivar Serverless en Postgres (requiere plan de pago); se resuelve con los reintentos de conexión.
 
 ---
 
