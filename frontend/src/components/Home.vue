@@ -109,7 +109,19 @@
                                             </button>
                                         </td>
                                     </tr>
-                                    <tr v-if="listaProyectos.length === 0">
+                                    <!-- Cargando: filas esqueleto -->
+                                    <template v-if="estadoTabla.proyectos === 'cargando'">
+                                        <tr v-for="n in 3" :key="'sk-proyectos-' + n" class="placeholder-glow">
+                                            <td v-for="c in 4" :key="c" class="py-3"><span class="placeholder col-8 rounded"></span></td>
+                                        </tr>
+                                    </template>
+                                    <!-- Error: no se pudo cargar -->
+                                    <tr v-else-if="estadoTabla.proyectos === 'error'">
+                                        <td colspan="4">
+                                            <EstadoCarga estado="error" que="los proyectos" @reintentar="cargarProyectos" />
+                                        </td>
+                                    </tr>
+                                    <tr v-else-if="estadoTabla.proyectos === 'vacio'">
                                         <td colspan="4" class="text-center py-5 text-muted">
                                             <i class="bi bi-folder-x display-6 d-block mb-2 text-secondary opacity-50"></i>
                                             No hay proyectos registrados en la base de datos.
@@ -167,7 +179,19 @@
                                             </button>
                                         </td>
                                     </tr>
-                                    <tr v-if="listaExperiencia.length === 0">
+                                    <!-- Cargando: filas esqueleto -->
+                                    <template v-if="estadoTabla.experiencia === 'cargando'">
+                                        <tr v-for="n in 3" :key="'sk-experiencia-' + n" class="placeholder-glow">
+                                            <td v-for="c in 5" :key="c" class="py-3"><span class="placeholder col-8 rounded"></span></td>
+                                        </tr>
+                                    </template>
+                                    <!-- Error: no se pudo cargar -->
+                                    <tr v-else-if="estadoTabla.experiencia === 'error'">
+                                        <td colspan="5">
+                                            <EstadoCarga estado="error" que="la experiencia" @reintentar="cargarExperiencia" />
+                                        </td>
+                                    </tr>
+                                    <tr v-else-if="estadoTabla.experiencia === 'vacio'">
                                         <td colspan="5" class="text-center py-5 text-muted">
                                             <i class="bi bi-briefcase display-6 d-block mb-2 text-secondary opacity-50"></i>
                                             No hay registros de experiencia.
@@ -235,7 +259,19 @@
                                             </button>
                                         </td>
                                     </tr>
-                                    <tr v-if="listaArchivos.length === 0">
+                                    <!-- Cargando: filas esqueleto -->
+                                    <template v-if="estadoTabla.archivos === 'cargando'">
+                                        <tr v-for="n in 3" :key="'sk-archivos-' + n" class="placeholder-glow">
+                                            <td v-for="c in 6" :key="c" class="py-3"><span class="placeholder col-8 rounded"></span></td>
+                                        </tr>
+                                    </template>
+                                    <!-- Error: no se pudo cargar -->
+                                    <tr v-else-if="estadoTabla.archivos === 'error'">
+                                        <td colspan="6">
+                                            <EstadoCarga estado="error" que="los archivos" @reintentar="cargarArchivos" />
+                                        </td>
+                                    </tr>
+                                    <tr v-else-if="estadoTabla.archivos === 'vacio'">
                                         <td colspan="6" class="text-center py-5 text-muted">
                                             <i class="bi bi-file-earmark-x display-6 d-block mb-2 text-secondary opacity-50"></i>
                                             No hay archivos ni certificaciones registradas.
@@ -462,12 +498,20 @@
     import axios from 'axios';
     import Swal from 'sweetalert2';
     import * as bootstrap from 'bootstrap';
+    import EstadoCarga from './EstadoCarga.vue';
 
     export default {
         name: 'AppHome',
+        components: { EstadoCarga },
         data() {
             return {
                 vistaActiva: 'proyectos',
+                // Estado de cada tabla: 'cargando' | 'listo' | 'vacio' | 'error'
+                estadoTabla: {
+                    proyectos: 'cargando',
+                    experiencia: 'cargando',
+                    archivos: 'cargando'
+                },
                 nombreUsuario: '',
                 listaProyectos: [],
                 error: false,
@@ -537,18 +581,27 @@
             this.modalArchivoInstancia = new bootstrap.Modal(document.getElementById('modalArchivo'));
         },
         methods: {
-            // PROYECTOS
-            async cargarProyectos() {
+            // Carga una tabla y actualiza su estado. Al recargar después de guardar,
+            // no se vuelve a mostrar el esqueleto: se conservan los datos mientras llega la respuesta.
+            async cargarTabla(seccion, url, destino) {
+                if (!this[destino].length) this.estadoTabla[seccion] = 'cargando';
                 try {
-                    const response = await axios.get(this.basePath + 'proyectos.php');
+                    const response = await axios.get(this.basePath + url, { timeout: 45000 });
                     if (response.data.success) {
-                        this.listaProyectos = response.data.data;
+                        this[destino] = response.data.data || [];
+                        this.estadoTabla[seccion] = this[destino].length ? 'listo' : 'vacio';
+                    } else {
+                        this.estadoTabla[seccion] = 'error';
                     }
                 } catch (error) {
-                    this.error = true;
-                    this.msgError = 'No se pudieron cargar los proyectos desde el servidor.';
-                    console.error(error);
+                    console.error(`Error al cargar ${seccion}:`, error);
+                    this.estadoTabla[seccion] = 'error';
                 }
+            },
+
+            // PROYECTOS
+            cargarProyectos() {
+                return this.cargarTabla('proyectos', 'proyectos.php', 'listaProyectos');
             },
             abrirModalCrear() {
                 this.editando = false;
@@ -643,15 +696,8 @@
             },
 
             // EXPERIENCIA
-            async cargarExperiencia() {
-                try {
-                    const response = await axios.get(this.basePath + 'experiencia.php');
-                    if (response.data.success) {
-                        this.listaExperiencia = response.data.data;
-                    }
-                } catch (error) {
-                    console.error('Error al cargar la experiencia:', error);
-                }
+            cargarExperiencia() {
+                return this.cargarTabla('experiencia', 'experiencia.php', 'listaExperiencia');
             },
             abrirModalExperiencia() {
                 this.editandoExperiencia = false;
@@ -734,15 +780,8 @@
             },
 
             // ARCHIVOS Y CERTIFICACIONES
-            async cargarArchivos() {
-                try {
-                    const response = await axios.get(this.basePath + 'files.php');
-                    if (response.data.success) {
-                        this.listaArchivos = response.data.data;
-                    }
-                } catch (error) {
-                    console.error('Error al cargar archivos:', error);
-                }
+            cargarArchivos() {
+                return this.cargarTabla('archivos', 'files.php', 'listaArchivos');
             },
             abrirModalArchivo() {
                 this.editandoArchivo = false;

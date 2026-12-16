@@ -2,7 +2,7 @@
 
 > Documento de contexto para trabajar el proyecto con Claude (Proyecto de Claude) y para el repositorio.
 > Mantener actualizado junto con `CHANGELOG.md`.
-> Última actualización: 2026-12-16 · Versión actual: **v1.2.1**
+> Última actualización: 2026-12-16 · Versión actual: **v1.3.0**
 
 ---
 
@@ -98,6 +98,7 @@ portafolio-digital/
     └── src/
         ├── main.js  App.vue  router.js  style.css
         └── components/
+            ├── EstadoCarga.vue  # estados cargando / vacío / error (reutilizable)
             ├── Portafolio.vue   # vista pública  (ruta /)
             ├── Login.vue        # login          (ruta /login)
             └── Home.vue         # admin          (ruta /admin, 3 pestañas)
@@ -193,6 +194,15 @@ Reglas de datos:
 - Encabezado de cada pestaña: `container mt-5 pt-2` → `h2.h3.fw-bold.text-dark.mb-1` + subtítulo `p.text-muted.small` + botón a la derecha.
 - Botón de alta: `btn btn-add-project shadow-sm fw-medium px-4` con `<i class="bi bi-plus-lg me-2">`.
 - Modal de proyecto: `modal-lg`, botón para maximizar (`modal-fullscreen`).
+
+## 7.1 Estados de carga (v1.3.0)
+
+- Toda sección que pide datos al backend maneja 4 estados: `cargando` → `listo` | `vacio` | `error`.
+- Vista pública: `<EstadoCarga :estado="estado.X" variante="tarjetas|lista" :lento="servidorLento" que="..." mensaje-vacio="..." icono="bi-..." @reintentar="cargarX" />`, y el contenido real con `v-else` cuando el estado es `listo`.
+- Admin: filas esqueleto (`placeholder-glow`) en el `<tbody>` y `EstadoCarga estado="error"` dentro de una fila con `colspan`.
+- Carga centralizada en `cargarSeccion()` (pública) y `cargarTabla()` (admin): solo muestran esqueleto si la lista está vacía y usan `timeout: 45000`.
+- Aviso "Despertando el servidor…" tras 4 s (Railway Free duerme backend y BD).
+- Los errores del backend llegan en `response.data.message`.
 
 ---
 

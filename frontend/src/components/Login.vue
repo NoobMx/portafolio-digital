@@ -40,9 +40,15 @@
                                 <button type="button" class="btn-close" @click="error = false" aria-label="Close"></button>
                             </div>
 
-                            <button type="submit" class="btn btn-primary w-100 mt-2">
-                                Entrar
+                            <button type="submit" class="btn btn-primary w-100 mt-2" :disabled="enviando">
+                                <template v-if="enviando">
+                                    <span class="spinner-border spinner-border-sm me-2" role="status"></span>Verificando…
+                                </template>
+                                <template v-else>Entrar</template>
                             </button>
+                            <p v-if="enviando && lento" class="text-muted small text-center mt-3 mb-0">
+                                Despertando el servidor, puede tardar unos segundos…
+                            </p>
                         </form>
                     </div>
                 </div>
@@ -62,6 +68,8 @@ export default {
             password: '',
             error: false,
             msgError: '',
+            enviando: false,
+            lento: false,
             // Apuntamos a la raíz de tu servidor PHP
             //basePath: 'http://localhost:9000/'
             basePath: window.location.hostname === 'localhost' 
@@ -71,6 +79,9 @@ export default {
     },
     methods: {
         async login() {
+            this.enviando = true;
+            this.lento = false;
+            const aviso = setTimeout(() => { this.lento = true; }, 4000);
             try {
                 this.error = false;
                 const response = await axios.post(this.basePath + 'auth.php', {
@@ -88,8 +99,11 @@ export default {
                 }
             } catch (error) {
                 this.error = true;
-                this.msgError = error.response?.data?.error || 'Error al conectar con el servidor';
+                this.msgError = error.response?.data?.message || error.response?.data?.error || 'Error al conectar con el servidor';
                 console.error(error);
+            } finally {
+                clearTimeout(aviso);
+                this.enviando = false;
             }
         }
     }

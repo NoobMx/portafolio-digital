@@ -23,7 +23,10 @@
                         <div class="d-grid gap-2 d-md-flex justify-content-md-start">
                             <a href="#proyectos" class="btn btn-primary btn-lg px-4 me-md-2">Ver Proyectos</a>
                             <!-- Botón dinámico del CV usando la tabla files -->
-                            <a :href="urlCV" target="_blank" class="btn btn-outline-secondary btn-lg px-4">Ver / Descargar CV</a>
+                            <a v-if="urlCV" :href="urlCV" target="_blank" class="btn btn-outline-secondary btn-lg px-4">Ver / Descargar CV</a>
+                            <button v-else-if="cargandoCV" type="button" class="btn btn-outline-secondary btn-lg px-4" disabled>
+                                <span class="spinner-border spinner-border-sm me-2" role="status"></span>Cargando CV…
+                            </button>
                         </div>
                     </div>
                     <div class="col-lg-6 text-center">
@@ -88,7 +91,17 @@
                         
                         <div class="row justify-content-center">
                             <div class="col-lg-8">
-                                <div class="timeline">
+                                <EstadoCarga
+                                    v-if="estado.experiencia !== 'listo'"
+                                    :estado="estado.experiencia"
+                                    variante="lista"
+                                    :lento="servidorLento"
+                                    que="la trayectoria"
+                                    mensaje-vacio="Aún no hay trayectoria registrada."
+                                    icono="bi-briefcase"
+                                    @reintentar="cargarExperiencia"
+                                />
+                                <div v-else class="timeline">
                                     <!-- Aquí está tu Experiencia y Educación intacta -->
                                     <div class="timeline-item" v-for="item in listaExperiencia" :key="item.id_experiencia">
                                         <div class="timeline-icon" :class="item.tipo === 'experiencia' ? 'bg-primary' : 'bg-success'">
@@ -118,7 +131,17 @@
                 </div>
             </div>
 
-            <div class="row">
+            <EstadoCarga
+                v-if="estado.proyectos !== 'listo'"
+                :estado="estado.proyectos"
+                variante="tarjetas"
+                :lento="servidorLento"
+                que="los proyectos"
+                mensaje-vacio="Aún no hay proyectos publicados."
+                icono="bi-folder2-open"
+                @reintentar="cargarProyectos"
+            />
+            <div v-else class="row">
                 <div 
                     v-for="proyecto in listaProyectos" 
                     :key="proyecto.id_proyecto" 
@@ -160,7 +183,17 @@
                 </div>
             </div>
 
-            <div class="row g-4">
+            <EstadoCarga
+                v-if="estado.certificaciones !== 'listo'"
+                :estado="estado.certificaciones"
+                variante="tarjetas"
+                :lento="servidorLento"
+                que="las certificaciones"
+                mensaje-vacio="Aún no hay certificaciones registradas."
+                icono="bi-patch-exclamation"
+                @reintentar="cargarCertificaciones"
+            />
+            <div v-else class="row g-4">
                 <div 
                     v-for="cert in listaCertificaciones" 
                     :key="cert.id_file" 
@@ -198,11 +231,6 @@
                             </div>
                         </div>
                     </div>
-                </div>
-                <!-- Mensaje si no hay certificaciones aún -->
-                <div v-if="listaCertificaciones.length === 0" class="col-12 text-center text-muted py-4">
-                    <i class="bi bi-patch-exclamation display-4 mb-2 d-block opacity-50"></i>
-                    Aún no hay certificaciones registradas.
                 </div>
             </div>
         </div>
@@ -254,9 +282,16 @@
 
 <script>
 import axios from 'axios';
+import EstadoCarga from './EstadoCarga.vue';
+
+// Si el backend tarda más de esto, se muestra el aviso de "despertando el servidor"
+const MS_AVISO_LENTO = 4000;
+// Tiempo máximo de espera por petición antes de mostrar el error con "Reintentar"
+const MS_TIMEOUT = 45000;
 
 export default {
     name: 'AppPortafolio',
+    components: { EstadoCarga },
     data() {
         return {
             listaProyectos: [],
@@ -264,7 +299,16 @@ export default {
             basePath: window.location.hostname === 'localhost' 
                 ? 'http://localhost:9000/' 
                 : 'https://portafolio-digital-production.up.railway.app/',
-            urlCV: '#',
+            urlCV: '',
+            cargandoCV: true,
+            // Estado de cada sección: 'cargando' | 'listo' | 'vacio' | 'error'
+            estado: {
+                proyectos: 'cargando',
+                experiencia: 'cargando',
+                certificaciones: 'cargando'
+            },
+            servidorLento: false,
+            temporizadorLento: null,
             nombreCompleto: 'Cargando...',
             listaExperiencia: [],
             listaCertificaciones: [], // Nueva lista para el catálogo
@@ -279,57 +323,59 @@ export default {
         }
     },
     mounted() {
+        this.temporizadorLento = setTimeout(() => { this.servidorLento = true; }, MS_AVISO_LENTO);
         this.cargarProyectos();
         this.cargarCV();
         this.cargarExperiencia();
         this.cargarCertificaciones(); // Nueva llamada
         this.cargarFotoPerfil();
     },
+    beforeUnmount() {
+        clearTimeout(this.temporizadorLento);
+    },
     methods: {
-        async cargarProyectos() {
+        // Carga una sección y actualiza su estado (cargando → listo / vacio / error)
+        async cargarSeccion(seccion, url, destino) {
+            if (!this[destino].length) this.estado[seccion] = 'cargando';
             try {
-                const response = await axios.get(this.basePath + 'proyectos.php');
+                const response = await axios.get(this.basePath + url, { timeout: MS_TIMEOUT });
                 if (response.data.success) {
-                    this.listaProyectos = response.data.data;
+                    this[destino] = response.data.data || [];
+                    this.estado[seccion] = this[destino].length ? 'listo' : 'vacio';
+                } else {
+                    this.estado[seccion] = 'error';
                 }
             } catch (error) {
-                console.error('Error al cargar proyectos públicos:', error);
+                console.error(`Error al cargar ${seccion}:`, error);
+                this.estado[seccion] = 'error';
             }
         },
 
+        cargarProyectos() {
+            return this.cargarSeccion('proyectos', 'proyectos.php', 'listaProyectos');
+        },
+
         async cargarCV() {
+            this.cargandoCV = true;
             try {
-                // Adaptado al nuevo formato estandarizado
-                const response = await axios.get(this.basePath + 'files.php?categoria=cv&single=true');
+                const response = await axios.get(this.basePath + 'files.php?categoria=cv&single=true', { timeout: MS_TIMEOUT });
                 if (response.data.success && response.data.data) {
                     this.urlCV = response.data.data.url;
                 }
             } catch (error) {
                 console.error('Error al cargar el CV:', error);
+            } finally {
+                this.cargandoCV = false; // si no hay CV, el botón simplemente no se muestra
             }
         },
 
-        async cargarExperiencia() {
-            try {
-                const response = await axios.get(this.basePath + 'experiencia.php');
-                if (response.data.success) {
-                    this.listaExperiencia = response.data.data;
-                }
-            } catch (error) {
-                console.error('Error al cargar la experiencia:', error);
-            }
+        cargarExperiencia() {
+            return this.cargarSeccion('experiencia', 'experiencia.php', 'listaExperiencia');
         },
 
-        async cargarCertificaciones() {
-            try {
-                // Obtenemos solo los archivos de categoría 'certificacion'
-                const response = await axios.get(this.basePath + 'files.php?categoria=certificacion');
-                if (response.data.success) {
-                    this.listaCertificaciones = response.data.data;
-                }
-            } catch (error) {
-                console.error('Error al cargar certificaciones:', error);
-            }
+        cargarCertificaciones() {
+            // Solo los archivos de categoría 'certificacion'
+            return this.cargarSeccion('certificaciones', 'files.php?categoria=certificacion', 'listaCertificaciones');
         },
 
         async cargarFotoPerfil() {

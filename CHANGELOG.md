@@ -14,6 +14,25 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 
 ---
 
+## [1.3.0] — 2026-12-16
+
+### Agregado
+- Componente reutilizable `EstadoCarga.vue` con tres estados: **cargando** (esqueletos con la forma del contenido), **vacío** (ícono + mensaje) y **error** (mensaje + botón "Reintentar").
+- Vista pública: estados de carga en Trayectoria, Proyectos y Certificaciones. Si el backend tarda más de 4 s, aparece "Despertando el servidor, puede tardar unos segundos…".
+- Botón de CV con estado "Cargando CV…"; si no hay CV registrado, el botón no se muestra.
+- Admin: filas esqueleto mientras cargan las tablas y fila de error con "Reintentar". Al recargar después de guardar no vuelve a mostrar el esqueleto.
+- Login: botón "Verificando…" con spinner mientras responde el servidor y aviso de servidor despertando.
+
+### Corregido
+- Login: muestra el mensaje que envía el backend (`message`), por ejemplo "El servicio se está iniciando…", en lugar del genérico.
+- El mensaje "Aún no hay certificaciones" ya no aparece mientras se están cargando.
+- Peticiones con tiempo límite de 45 s: si el servidor no responde, se muestra el estado de error en lugar de cargar sin fin.
+
+### Archivos
+- `frontend/src/components/EstadoCarga.vue` (nuevo), `Portafolio.vue`, `Home.vue`, `Login.vue`
+
+---
+
 ## [1.2.1] — 2026-12-16
 
 ### Corregido
