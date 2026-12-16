@@ -12,6 +12,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 - Mover credenciales a `.env` y la URL de la API a `VITE_API_URL`.
 - Limpieza de archivos `_old`, `conexion_local.php` y tabla `certificaciones`.
 
+### Despliegue
+- 2026-12-15: Railway cambiado del plan de prueba al plan Free (5 USD de uso al mes).
+- 2026-12-15: Postgres había quedado detenido al terminar la prueba; se volvió a desplegar ("Deploy database"). Datos intactos en `postgres-volume`.
+
 ---
 
 ## [1.2.0] — 2026-10-26
