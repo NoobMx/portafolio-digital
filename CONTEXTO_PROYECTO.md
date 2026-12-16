@@ -2,7 +2,7 @@
 
 > Documento de contexto para trabajar el proyecto con Claude (Proyecto de Claude) y para el repositorio.
 > Mantener actualizado junto con `CHANGELOG.md`.
-> Última actualización: 2026-12-15 · Versión actual: **v1.2.0**
+> Última actualización: 2026-12-16 · Versión actual: **v1.2.1**
 
 ---
 
@@ -24,6 +24,8 @@ Portafolio profesional en línea de **Roberto Alexis Mejía Osorio** (Desarrolla
 | Backend | PHP 8.2+ sin framework, PDO (pgsql) |
 | Base de datos | PostgreSQL |
 | Producción | Railway, plan **Free** (5 USD de uso al mes, sin cobro). API: `https://portafolio-digital-production.up.railway.app/`. Servicios: backend PHP + Postgres con `postgres-volume`. Si se acaban los créditos, los servicios se detienen hasta el siguiente mes. |
+| BD en producción | PostgreSQL **18** (`postgres-ssl:18`), base `railway`. Con **Serverless** obligatorio en el plan Free: se duerme sin tráfico y el backend reintenta la conexión ~20 s mientras despierta. |
+
 **Arranque local** (dos terminales):
 
 ```bash
@@ -38,8 +40,43 @@ npm run dev   # abrir en http://localhost:5173 (no 127.0.0.1)
 ```
 
 - El frontend elige la API solo: en `localhost` usa `http://localhost:9000/`, en otro dominio usa Railway (`basePath` en cada componente).
-- El backend usa las variables de Railway (`PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSWORD`). Si no existen, usa los valores locales fijos en `backend/config/conexion.php`.
+- El backend usa las variables de Railway (`PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSWORD`). Si no existen, lee `backend/config/local.php`.
+- `local.php` es la configuración **de cada PC** (contiene la contraseña local) y Git lo ignora. Plantilla: `local.example.php`.
 - BD local: `personal_projectV2`.
+
+**Preparar una PC nueva:**
+
+1. Instalar Node LTS, PostgreSQL local y las **Command Line Tools de PostgreSQL 18** (en el instalador, solo ese componente; sirven para respaldar Railway).
+   - **PHP 8.2+** (en esta configuración: PHP 8.4, ZIP *VS17 x64 Non Thread Safe* de windows.php.net, extraído en `C:\php`):
+     ```powershell
+     cd C:\php
+     copy php.ini-development php.ini
+     ```
+     En `php.ini` quitar el `;` del inicio de estas líneas:
+     ```ini
+     extension_dir = "ext"
+     extension=pdo_pgsql
+     extension=pgsql
+     extension=openssl
+     extension=mbstring
+     ```
+     Agregar PHP al PATH del usuario (en **PowerShell**, no en CMD) y abrir una terminal nueva (o reiniciar VS Code):
+     ```powershell
+     [Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path","User") + ";C:\php", "User")
+     ```
+     Verificar: `php -v` y `php -m | findstr pgsql` (deben salir `pdo_pgsql` y `pgsql`). Si falta `libpq.dll`, copiarlo de `C:\Program Files\PostgreSQL\18\bin\` a `C:\php`.
+2. `git clone https://NoobMx@github.com/NoobMx/portafolio-digital.git` y, dentro del repo, `git config user.name` / `user.email` **sin `--global`** (la PC tiene también una cuenta de Git laboral).
+3. Copiar `backend/config/local.example.php` como `local.php` y poner la contraseña de Postgres de esa PC.
+4. Respaldar Railway y cargarlo en local (usar los clientes **18**, PowerShell con `&`):
+   ```powershell
+   & "C:\Program Files\PostgreSQL\18\bin\pg_dump.exe" -h HOST.proxy.rlwy.net -p PUERTO -U postgres -d railway --no-owner --no-acl -f database\respaldo_railway.sql
+   & "C:\Program Files\PostgreSQL\18\bin\createdb.exe" -U postgres personal_projectV2
+   & "C:\Program Files\PostgreSQL\18\bin\psql.exe" -U postgres -d personal_projectV2 -f database\respaldo_railway.sql
+   ```
+   Host y puerto: Railway → Postgres → Connect → Public Network. Los respaldos `database/respaldo_*.sql` no se suben a Git.
+5. `cd frontend` → `npm install`.
+
+**Rutina en cualquier PC:** `git pull` al empezar; `git add` / `commit` / `push` al terminar.
 
 ---
 
@@ -49,7 +86,10 @@ npm run dev   # abrir en http://localhost:5173 (no 127.0.0.1)
 portafolio-digital/
 ├── backend/
 │   ├── composer.json            # php ^8.2, ext-pdo_pgsql
-│   ├── config/conexion.php      # clase DataBase -> getConnection()
+│   ├── config/
+│   │   ├── conexion.php         # clase DataBase -> getConnection() (con reintentos)
+│   │   ├── local.example.php    # plantilla de configuración local
+│   │   └── local.php            # config de ESTA PC (ignorado por Git)
 │   ├── controllers/AuthController.php
 │   ├── models/                  # Proyecto, Experiencia, File, Usuario
 │   └── public/                  # endpoints (único folder expuesto)
@@ -61,6 +101,7 @@ portafolio-digital/
             ├── Portafolio.vue   # vista pública  (ruta /)
             ├── Login.vue        # login          (ruta /login)
             └── Home.vue         # admin          (ruta /admin, 3 pestañas)
+database/                        # respaldos locales (ignorados por Git)
 ```
 
 Sobrantes por limpiar: `Home_old.vue`, `Portafolio_old.vue`, `models/File_old.php`, `public/files_old.php`, `config/conexion_local.php` (si sigue), tabla `certificaciones`.
@@ -127,7 +168,7 @@ CREATE TABLE experiencia (
     orden               INTEGER DEFAULT 0
 );
 
--- Legado: creada pero sin uso (las certificaciones viven en files). Candidata a eliminar.
+-- Legado: existe solo en BDs locales antiguas, NO en producción (las certificaciones viven en files). Candidata a eliminar.
 CREATE TABLE certificaciones ( ... );
 ```
 
@@ -161,11 +202,12 @@ Reglas de datos:
 |---|---|---|
 | 1 | Alta | **API sin autenticación**: POST/PUT/DELETE abiertos en producción. Agregar token o sesión. |
 | 2 | Alta | **Experiencia**: `experiencia.php` solo crea. Editar desde el admin probablemente duplica y eliminar falla. Agregar PUT y DELETE y ajustar `Home.vue`. (Sin verificar) |
-| 3 | Media | Contraseña local fija en `conexion.php` y en el historial de Git → mover a `.env` y cambiar contraseña. |
+| 3 | Media | La contraseña local ya salió del código (v1.2.1), pero **sigue en el historial de Git** → cambiarla en la PC original y/o hacer privado el repo. |
 | 4 | Media | URL de la API repetida en 3 componentes → `import.meta.env.VITE_API_URL`. |
 | 5 | Baja | Limpiar archivos `_old`, `conexion_local.php` y tabla `certificaciones`. |
 | 6 | Baja | Organizar migraciones SQL en `database/migrations/`. |
-| 7 | Alta | Sacar respaldo de la BD de Railway con `pg_dump` y evaluar migración (Vercel/Netlify + Neon/Supabase). |
+| 7 | Media | Respaldo de Railway hecho (2026-12-16). Pendiente evaluar migración (Vercel/Netlify + Neon/Supabase). |
+| 8 | Media | `npm install` reporta 8 vulnerabilidades (7 high, 1 critical). Revisar con `npm audit`; **no** usar `--force`. |
 ---
 
 ## 9. Cómo documentar cada cambio (instrucciones para Claude)
