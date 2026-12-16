@@ -23,8 +23,7 @@ Portafolio profesional en línea de **Roberto Alexis Mejía Osorio** (Desarrolla
 | Frontend | Vue 3 + Vite 8, vue-router 5 (history), axios, Bootstrap 5, Bootstrap Icons, SweetAlert2 |
 | Backend | PHP 8.2+ sin framework, PDO (pgsql) |
 | Base de datos | PostgreSQL |
-| Producción | Railway — API: `https://portafolio-digital-production.up.railway.app/` |
-
+| Producción | Railway, plan **Free** (5 USD de uso al mes, sin cobro). API: `https://portafolio-digital-production.up.railway.app/`. Servicios: backend PHP + Postgres con `postgres-volume`. Si se acaban los créditos, los servicios se detienen hasta el siguiente mes. |
 **Arranque local** (dos terminales):
 
 ```bash
@@ -166,7 +165,7 @@ Reglas de datos:
 | 4 | Media | URL de la API repetida en 3 componentes → `import.meta.env.VITE_API_URL`. |
 | 5 | Baja | Limpiar archivos `_old`, `conexion_local.php` y tabla `certificaciones`. |
 | 6 | Baja | Organizar migraciones SQL en `database/migrations/`. |
-
+| 7 | Alta | Sacar respaldo de la BD de Railway con `pg_dump` y evaluar migración (Vercel/Netlify + Neon/Supabase). |
 ---
 
 ## 9. Cómo documentar cada cambio (instrucciones para Claude)
