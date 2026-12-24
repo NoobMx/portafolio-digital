@@ -77,6 +77,11 @@ function bloquesDe(texto) {
     return bloques;
 }
 
+// Texto libre sin secciones (casos técnicos): solo párrafos y viñetas
+export function bloquesDeTexto(texto) {
+    return bloquesDe((texto || '').replace(/\r\n/g, '\n').trim());
+}
+
 // Para la vista pública: [{ clave, titulo, bloques }]
 export function parsearSecciones(texto) {
     return dividir(texto).map(s => ({

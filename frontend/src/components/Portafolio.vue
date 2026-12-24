@@ -159,6 +159,37 @@
             </div>
         </div>
 
+        <!-- CASOS TÉCNICOS: franja opcional, solo aparece si hay casos registrados -->
+        <div v-if="listaCasos.length" id="casos" class="container mb-5 pt-4">
+            <div class="row mb-4">
+                <div class="col-12">
+                    <h2 class="border-bottom pb-2">Casos técnicos</h2>
+                    <p class="text-muted mb-0">Problemas concretos que diagnostiqué y resolví en sistemas en producción.</p>
+                </div>
+            </div>
+
+            <div class="row g-4">
+                <div v-for="caso in listaCasos" :key="caso.id_caso" class="col-12" :class="{ 'col-lg-6': listaCasos.length > 1 }">
+                    <article class="caso h-100">
+                        <div class="caso-icono"><i class="bi bi-tools"></i></div>
+                        <div class="flex-grow-1">
+                            <h3 class="caso-titulo">{{ caso.titulo }}</h3>
+                            <div v-if="caso.etiqueta" class="mb-2">
+                                <span class="caso-etiqueta">{{ caso.etiqueta }}</span>
+                            </div>
+                            <p v-if="caso.tecnologias" class="caso-meta">{{ tecnologiasLista(caso.tecnologias).join(' · ') }}</p>
+                            <template v-for="(bloque, i) in bloquesDeTexto(caso.descripcion)" :key="i">
+                                <p v-if="bloque.tipo === 'parrafo'" class="caso-texto">{{ bloque.texto }}</p>
+                                <ul v-else class="caso-texto caso-lista">
+                                    <li v-for="(item, k) in bloque.items" :key="k">{{ item }}</li>
+                                </ul>
+                            </template>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </div>
+
         <!-- NUEVA SECCIÓN: CERTIFICACIONES Y CATÁLOGO -->
         <div id="certificaciones" class="container mb-5 pt-4">
             <div class="row mb-4">
@@ -272,7 +303,7 @@ import TarjetaPortafolio from './TarjetaPortafolio.vue';
 import ModalDetalle from './ModalDetalle.vue';
 import ContenidoSecciones from './ContenidoSecciones.vue';
 import CarruselImagenes from './CarruselImagenes.vue';
-import { parsearSecciones, primerParrafo } from '../utils/secciones.js';
+import { parsearSecciones, primerParrafo, bloquesDeTexto } from '../utils/secciones.js';
 
 // Si el backend tarda más de esto, se muestra el aviso de "despertando el servidor"
 const MS_AVISO_LENTO = 4000;
@@ -302,6 +333,7 @@ export default {
             nombreCompleto: 'Cargando...',
             listaExperiencia: [],
             listaCertificaciones: [], // Nueva lista para el catálogo
+            listaCasos: [],           // Casos técnicos (franja opcional)
             proyectoSeleccionado: null, // Proyecto abierto en el detalle
             certSeleccionada: null,     // Certificación abierta en el detalle
             urlFotoPerfil: 'https://ui-avatars.com/api/?name=Roberto+Mejia&size=400&background=0d6efd&color=fff&rounded=true' // Respaldo si no hay foto en la BD
@@ -341,6 +373,7 @@ export default {
         this.cargarCV();
         this.cargarExperiencia();
         this.cargarCertificaciones(); // Nueva llamada
+        this.cargarCasos();
         this.cargarFotoPerfil();
     },
     beforeUnmount() {
@@ -390,6 +423,20 @@ export default {
             // Solo los archivos de categoría 'certificacion'
             return this.cargarSeccion('certificaciones', 'files.php?categoria=certificacion', 'listaCertificaciones');
         },
+
+        // Franja opcional: si no hay casos o falla la carga, simplemente no se muestra
+        async cargarCasos() {
+            try {
+                const response = await axios.get(this.basePath + 'casos.php', { timeout: MS_TIMEOUT });
+                if (response.data.success) {
+                    this.listaCasos = response.data.data || [];
+                }
+            } catch (error) {
+                console.error('Error al cargar los casos técnicos:', error);
+            }
+        },
+
+        bloquesDeTexto,
 
         async cargarFotoPerfil() {
             try {
@@ -493,6 +540,63 @@ export default {
       aspect-ratio: 1 / 1;
       object-fit: cover;
       border: 5px solid white;
+  }
+
+  /* Casos técnicos: tarjeta ancha de texto, sin imagen */
+  .caso {
+      display: flex;
+      gap: 1rem;
+      background: #fff;
+      border: 1px solid #e9ecef;
+      border-left: 4px solid #0d6efd;
+      border-radius: 12px;
+      padding: 1.5rem;
+      box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.05);
+  }
+  .caso-icono {
+      flex-shrink: 0;
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      background: #e7f1ff;
+      color: #0a58ca;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+  }
+  .caso-titulo {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #212529;
+      margin-bottom: 0.5rem;
+  }
+  .caso-etiqueta {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 2px 10px;
+      border-radius: 6px;
+      background: #e7f1ff;
+      color: #0a58ca;
+  }
+  .caso-meta {
+      font-size: 0.82rem;
+      color: #6c757d;
+      margin-bottom: 0.5rem;
+  }
+  .caso-texto {
+      color: #343a40;
+      white-space: pre-line;
+      margin-bottom: 0.5rem;
+  }
+  .caso-texto:last-child { margin-bottom: 0; }
+  .caso-lista {
+      white-space: normal;
+      padding-left: 1.25rem;
+  }
+  @media (max-width: 576px) {
+      .caso { flex-direction: column; padding: 1.25rem; }
   }
 
   /* Datos de una certificación dentro del detalle */

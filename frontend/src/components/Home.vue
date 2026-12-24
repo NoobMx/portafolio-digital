@@ -37,6 +37,15 @@
                                 <i class="bi bi-file-earmark-code-fill me-1"></i> Archivos y Certificaciones
                             </button>
                         </li>
+                        <li class="nav-item">
+                            <button 
+                                class="nav-link btn btn-link fw-semibold px-3 border-0" 
+                                :class="{ 'active text-primary fw-bold': vistaActiva === 'casos' }"
+                                @click="vistaActiva = 'casos'"
+                            >
+                                <i class="bi bi-tools me-1"></i> Casos técnicos
+                            </button>
+                        </li>
                     </ul>
                     
                     <button class="btn btn-outline-danger btn-sm" @click="logout()">
@@ -280,6 +289,114 @@
                                 </tbody>
                             </table>
                         </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PESTAÑA 4: CASOS TÉCNICOS -->
+            <div v-if="vistaActiva === 'casos'" class="animate__animated animate__fadeIn">
+                <div class="container mt-5 pt-2">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <div>
+                            <h2 class="h3 fw-bold text-dark mb-1">Casos técnicos</h2>
+                            <p class="text-muted small mb-0">Problemas que diagnosticaste y resolviste. La franja aparece en el portafolio solo si hay al menos un caso.</p>
+                        </div>
+                        <button class="btn btn-add-project shadow-sm fw-medium px-4" @click="abrirModalCaso()">
+                            <i class="bi bi-plus-lg me-2"></i>Nuevo Caso
+                        </button>
+                    </div>
+
+                    <div class="custom-table-container shadow-sm border-0 mb-5">
+                        <div class="table-responsive">
+                            <table class="table custom-table align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th scope="col" style="width: 80px;">Orden</th>
+                                        <th scope="col">Título del Caso</th>
+                                        <th scope="col" style="width: 240px;">Etiqueta</th>
+                                        <th scope="col" class="text-end" style="width: 150px;">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr v-for="caso in listaCasos" :key="caso.id_caso">
+                                        <td class="text-muted font-monospace small">#{{ caso.orden }}</td>
+                                        <td class="fw-bold text-dark">{{ caso.titulo }}</td>
+                                        <td class="text-muted small">{{ caso.etiqueta }}</td>
+                                        <td class="text-end">
+                                            <button class="btn btn-action-edit btn-sm me-2 fw-medium" @click="abrirModalCaso(caso)" title="Editar">
+                                                <i class="bi bi-pencil"></i>
+                                            </button>
+                                            <button class="btn btn-action-delete btn-sm fw-medium" @click="eliminarCaso(caso.id_caso)" title="Eliminar">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    <!-- Cargando: filas esqueleto -->
+                                    <template v-if="estadoTabla.casos === 'cargando'">
+                                        <tr v-for="n in 2" :key="'sk-casos-' + n" class="placeholder-glow">
+                                            <td v-for="c in 4" :key="c" class="py-3"><span class="placeholder col-8 rounded"></span></td>
+                                        </tr>
+                                    </template>
+                                    <!-- Error: no se pudo cargar -->
+                                    <tr v-else-if="estadoTabla.casos === 'error'">
+                                        <td colspan="4">
+                                            <EstadoCarga estado="error" que="los casos técnicos" @reintentar="cargarCasos" />
+                                        </td>
+                                    </tr>
+                                    <tr v-else-if="estadoTabla.casos === 'vacio'">
+                                        <td colspan="4" class="text-center py-5 text-muted">
+                                            <i class="bi bi-tools display-6 d-block mb-2 text-secondary opacity-50"></i>
+                                            No hay casos técnicos registrados.
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CASOS TÉCNICOS MODAL -->
+        <div class="modal fade" :class="{ 'show d-block': modalCasoAbierto }" tabindex="-1" style="background: rgba(0,0,0,0.5);">
+            <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+                <div class="modal-content border-0 shadow-lg">
+                    <div class="modal-header bg-dark text-white border-0 py-3">
+                        <h5 class="modal-title fw-bold">{{ formCaso.id_caso ? 'Editar Caso' : 'Nuevo Caso' }}</h5>
+                        <button type="button" class="btn-close btn-close-white" @click="modalCasoAbierto = false"></button>
+                    </div>
+                    <div class="modal-body p-4">
+                        <form @submit.prevent="guardarCaso">
+                            <div class="row">
+                                <div class="col-md-10 mb-3">
+                                    <label class="form-label small fw-bold text-secondary">Título del Caso</label>
+                                    <input v-model="formCaso.titulo" type="text" class="form-control form-control-custom" required maxlength="150" placeholder="Ej: Bloqueo recurrente de la tienda en línea">
+                                </div>
+                                <div class="col-md-2 mb-3">
+                                    <label class="form-label small fw-bold text-secondary">Orden</label>
+                                    <input v-model.number="formCaso.orden" type="number" min="1" class="form-control form-control-custom" required title="1 aparece primero">
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label small fw-bold text-secondary">Etiqueta (Opcional)</label>
+                                    <input v-model="formCaso.etiqueta" type="text" class="form-control form-control-custom" maxlength="60" placeholder="Ej: Diagnóstico en producción">
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label small fw-bold text-secondary">Tecnologías (Opcional, separadas por comas)</label>
+                                    <input v-model="formCaso.tecnologias" type="text" class="form-control form-control-custom" maxlength="150" placeholder="Ej: Odoo 17, Python">
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label small fw-bold text-secondary">Descripción</label>
+                                <textarea v-model="formCaso.descripcion" class="form-control form-control-custom" rows="8" required placeholder="Qué pasaba, cómo lo diagnosticaste, qué corregiste y cuál fue el resultado."></textarea>
+                                <div class="form-text">Texto normal. Deja un renglón en blanco para separar párrafos; para una lista, empieza cada renglón con un guion (- ).</div>
+                            </div>
+                            <div class="d-flex justify-content-end gap-2 mt-4">
+                                <button type="button" class="btn btn-light px-4 border" @click="modalCasoAbierto = false">Cancelar</button>
+                                <button type="submit" class="btn btn-dark px-4">Guardar Cambios</button>
+                            </div>
+                        </form>
                     </div>
                 </div>
             </div>
@@ -584,6 +701,15 @@
         secciones: separarSecciones('')
     });
 
+    const formCasoVacio = () => ({
+        id_caso: null,
+        titulo: '',
+        etiqueta: '',
+        tecnologias: '',
+        descripcion: '',
+        orden: 1
+    });
+
     const formArchivoVacio = () => ({
         id_file: null,
         nombre: '',
@@ -610,8 +736,13 @@
                 estadoTabla: {
                     proyectos: 'cargando',
                     experiencia: 'cargando',
-                    archivos: 'cargando'
+                    archivos: 'cargando',
+                    casos: 'cargando'
                 },
+                // Casos técnicos
+                listaCasos: [],
+                formCaso: formCasoVacio(),
+                modalCasoAbierto: false,
                 nombreUsuario: '',
                 listaProyectos: [],
                 error: false,
@@ -660,6 +791,7 @@
             this.cargarProyectos();
             this.cargarExperiencia();
             this.cargarArchivos();
+            this.cargarCasos();
 
             this.modalExperienciaInstancia = new bootstrap.Modal(document.getElementById('modalExperiencia'));
             this.modalArchivoInstancia = new bootstrap.Modal(document.getElementById('modalArchivo'));
@@ -940,6 +1072,66 @@
                         console.error('Error al eliminar archivo:', error);
                         Swal.fire('Error', 'No se pudo eliminar el archivo.', 'error');
                     }
+                }
+            },
+
+            // CASOS TÉCNICOS
+            cargarCasos() {
+                return this.cargarTabla('casos', 'casos.php', 'listaCasos');
+            },
+            abrirModalCaso(caso = null) {
+                if (caso) {
+                    const limpio = Object.fromEntries(Object.entries(caso).map(([k, v]) => [k, v ?? '']));
+                    this.formCaso = { ...formCasoVacio(), ...limpio, orden: Number(caso.orden) || 1 };
+                } else {
+                    this.formCaso = formCasoVacio();
+                    // Un caso nuevo se propone al final de la lista
+                    this.formCaso.orden = Math.max(0, ...this.listaCasos.map(c => Number(c.orden) || 0)) + 1;
+                }
+                this.modalCasoAbierto = true;
+            },
+            async guardarCaso() {
+                try {
+                    const response = this.formCaso.id_caso
+                        ? await axios.put(this.basePath + 'casos.php', this.formCaso)
+                        : await axios.post(this.basePath + 'casos.php', this.formCaso);
+
+                    if (response.data.success) {
+                        this.modalCasoAbierto = false;
+                        this.cargarCasos();
+                        Swal.fire({ icon: 'success', title: '¡Operación Exitosa!', text: response.data.message, timer: 2000, showConfirmButton: false });
+                    } else {
+                        Swal.fire('Atención', response.data.message, 'warning');
+                    }
+                } catch (error) {
+                    console.error('Error al guardar el caso:', error);
+                    Swal.fire('Error', 'Surgió un inconveniente al procesar la solicitud.', 'error');
+                }
+            },
+            async eliminarCaso(id) {
+                const confirmacion = await Swal.fire({
+                    title: '¿Eliminar caso?',
+                    text: 'Se eliminará el registro de la base de datos.',
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#dc3545',
+                    cancelButtonColor: '#6c757d',
+                    confirmButtonText: 'Sí, eliminar',
+                    cancelButtonText: 'Cancelar'
+                });
+                if (!confirmacion.isConfirmed) return;
+
+                try {
+                    const response = await axios.delete(`${this.basePath}casos.php?id=${id}`);
+                    if (response.data.success) {
+                        Swal.fire('¡Eliminado!', response.data.message, 'success');
+                        this.cargarCasos();
+                    } else {
+                        Swal.fire('Error', response.data.message, 'error');
+                    }
+                } catch (error) {
+                    console.error('Error al eliminar el caso:', error);
+                    Swal.fire('Error', 'No se pudo eliminar el caso.', 'error');
                 }
             },
 

@@ -10,7 +10,32 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 - Autenticación en la API (POST/PUT/DELETE abiertos).
 - Mover la URL de la API a `VITE_API_URL`.
 - Limpieza de archivos `_old`, `conexion_local.php` y tabla `certificaciones`.
-- Sección "Casos técnicos" (franja aparte de los proyectos; primer caso: bloqueo de la tienda Odoo 17).
+
+---
+
+## [1.6.0] — 2026-12-24
+
+### Agregado
+- **Casos técnicos:** franja propia en la vista pública, entre Proyectos y Certificaciones, para problemas concretos resueltos en producción. Cada caso muestra título, etiqueta, tecnologías y descripción (párrafos y viñetas). La franja solo aparece si hay al menos un caso.
+- Admin: pestaña "Casos técnicos" para crear, editar, ordenar y eliminar casos.
+- API `casos.php` (GET, POST, PUT, DELETE) y modelo `Caso.php`.
+
+### Base de datos
+`database/migrations/004_casos_tecnicos.sql` — correr en local y en Railway **antes** de desplegar el backend:
+```sql
+CREATE TABLE IF NOT EXISTS casos_tecnicos (
+    id_caso     SERIAL PRIMARY KEY,
+    titulo      VARCHAR(150) NOT NULL,
+    etiqueta    VARCHAR(60),
+    tecnologias VARCHAR(150),
+    descripcion TEXT NOT NULL,
+    orden       INTEGER NOT NULL DEFAULT 0
+);
+```
+
+### Archivos
+- Nuevos: `backend/models/Caso.php`, `backend/public/casos.php`, `database/migrations/004_casos_tecnicos.sql`
+- Modificados: `Portafolio.vue`, `Home.vue`, `frontend/src/utils/secciones.js`
 
 ---
 

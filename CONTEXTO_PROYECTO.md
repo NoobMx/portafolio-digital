@@ -2,7 +2,7 @@
 
 > Documento de contexto para trabajar el proyecto con Claude (Proyecto de Claude) y para el repositorio.
 > Mantener actualizado junto con `CHANGELOG.md`.
-> Última actualización: 2026-12-24 · Versión actual: **v1.5.0**
+> Última actualización: 2026-12-24 · Versión actual: **v1.6.0**
 
 ---
 
@@ -10,7 +10,7 @@
 
 Portafolio profesional en línea de **Roberto Alexis Mejía Osorio** (Desarrollador Full-Stack).
 
-- **Página pública:** presenta perfil, habilidades, trayectoria, proyectos (con carrusel), certificaciones y CV.
+- **Página pública:** presenta perfil, habilidades, trayectoria, proyectos (con carrusel), casos técnicos, certificaciones y CV.
 - **Panel de administración (con login):** permite mantener todo el contenido sin tocar código.
 - **Objetivo:** conseguir oportunidades laborales o clientes y, al mismo tiempo, demostrar habilidades full-stack con un proyecto real desplegado en la nube.
 
@@ -91,9 +91,9 @@ portafolio-digital/
 │   │   ├── local.example.php    # plantilla de configuración local
 │   │   └── local.php            # config de ESTA PC (ignorado por Git)
 │   ├── controllers/AuthController.php
-│   ├── models/                  # Proyecto, Experiencia, File, Usuario
+│   ├── models/                  # Proyecto, Experiencia, File, Caso, Usuario
 │   └── public/                  # endpoints (único folder expuesto)
-│       ├── auth.php  proyectos.php  experiencia.php  files.php  index.php
+│       ├── auth.php  proyectos.php  experiencia.php  files.php  casos.php  index.php
 └── frontend/
     └── src/
         ├── main.js  App.vue  router.js  style.css
@@ -106,7 +106,7 @@ portafolio-digital/
             ├── CarruselImagenes.vue   # carrusel de la galería
             ├── Portafolio.vue   # vista pública  (ruta /)
             ├── Login.vue        # login          (ruta /login)
-            └── Home.vue         # admin          (ruta /admin, 3 pestañas)
+            └── Home.vue         # admin          (ruta /admin, 4 pestañas)
 database/
 ├── migrations/                  # SQL numerados (sí se suben a Git)
 └── respaldo_*.sql               # respaldos locales (ignorados por Git)
@@ -126,6 +126,7 @@ Sin router: cada archivo de `public/` es un endpoint. Respuestas JSON `{ success
 | `proyectos.php` | GET, POST, PUT, DELETE (`?id=`) | CRUD de proyectos: `categoria`, `periodo`, `estado`, `resumen`, `descripcion` por secciones y galería `imagenes` |
 | `experiencia.php` | GET (`?id=` opcional), POST; PUT y DELETE vía POST con `_method` | CRUD de trayectoria |
 | `files.php` | GET (`?categoria=`, `&single=true`), POST, PUT, DELETE (`?id=`) | CRUD de archivos; en certificaciones también `etiqueta`, `resumen`, `duracion`, `evaluacion`, `nivel` |
+| `casos.php` | GET, POST, PUT, DELETE (`?id=`) | CRUD de casos técnicos |
 | `index.php` | GET | Prueba de conexión |
 
 ---
@@ -186,6 +187,15 @@ CREATE TABLE experiencia (
     orden               INTEGER DEFAULT 0
 );
 
+CREATE TABLE casos_tecnicos (                    -- (v1.6.0)
+    id_caso     SERIAL PRIMARY KEY,
+    titulo      VARCHAR(150) NOT NULL,
+    etiqueta    VARCHAR(60),                     -- "Diagnóstico en producción"
+    tecnologias VARCHAR(150),
+    descripcion TEXT NOT NULL,                   -- texto plano: párrafos y viñetas ("- ")
+    orden       INTEGER NOT NULL DEFAULT 0       -- 1 = primero
+);
+
 -- Legado: existe solo en BDs locales antiguas, NO en producción (las certificaciones viven en files). Candidata a eliminar.
 CREATE TABLE certificaciones ( ... );
 ```
@@ -194,16 +204,16 @@ Reglas de datos:
 - CV y foto de perfil: `files.php?categoria=cv|foto_perfil&single=true` devuelve el registro **más reciente** de esa categoría.
 - Las imágenes son **URLs** (no se suben archivos). Los links de Google Drive (`/file/d/ID/view`) se convierten a `drive.google.com/thumbnail?id=ID&sz=w800` con `urlImagenDirecta()`.
 - Carrusel = `url_imagen` (portada) + `imagenes` (sin repetidas).
-- Migraciones: `database/migrations/NNN_descripcion.sql`, con `IF NOT EXISTS` para poder repetirlas. `001` (imagenes) ya está aplicada en local y en Railway; `002` (formato unificado, v1.4.0) también; `003` (orden de proyectos, v1.5.0) se corre antes de desplegar esa versión.
+- Migraciones: `database/migrations/NNN_descripcion.sql`, con `IF NOT EXISTS` para poder repetirlas. `001` (imagenes) ya está aplicada en local y en Railway; `002` (formato unificado, v1.4.0) también; `003` (orden de proyectos, v1.5.0) también; `004` (casos técnicos, v1.6.0) se corre antes de desplegar esa versión.
 - Los proyectos se listan con `ORDER BY orden ASC, id_proyecto DESC`.
 
 ---
 
 ## 6. Flujos
 
-1. **Visitante:** `Portafolio.vue` hace 5 GET al cargar (proyectos, CV, experiencia, certificaciones, foto de perfil).
+1. **Visitante:** `Portafolio.vue` hace 6 GET al cargar (proyectos, CV, experiencia, certificaciones, casos técnicos, foto de perfil).
 2. **Login:** `Login.vue` → POST `auth.php` → guarda `{id, nickname, name}` en `localStorage` → `/admin`.
-3. **Admin:** `Home.vue` con pestañas Proyectos / Experiencia / Archivos.
+3. **Admin:** `Home.vue` con pestañas Proyectos / Experiencia / Archivos / Casos técnicos.
 4. **Protección de `/admin`:** solo revisa `localStorage` (no hay token ni sesión en servidor).
 
 ---
@@ -230,6 +240,7 @@ Reglas de datos:
 - Detalle de proyecto: estructura fija definida en `SECCIONES_PROYECTO` (`utils/secciones.js`): Descripción general, Mi contribución, Implementación, Resultados, Galería y referencias. Solo se muestran las secciones con texto.
 - La descripción se guarda en `proyectos.descripcion` como texto plano con encabezados `## Título`; renglones que empiezan con `- ` son viñetas. **Nunca se usa `v-html`** ni se guarda HTML. El admin edita cada sección en su propio campo (`separarSecciones` / `unirSecciones`).
 - Texto sin encabezados (proyectos anteriores) = "Descripción general". Sin `resumen`, la tarjeta usa el primer párrafo.
+- **Casos técnicos** (v1.6.0): franja opcional entre Proyectos y Certificaciones, con tarjetas anchas de texto (sin imagen ni ventana de detalle). Si no hay casos o falla la carga, la franja no se muestra. La descripción usa `bloquesDeTexto()` (párrafos y viñetas, sin encabezados).
 
 ---
 
@@ -242,7 +253,6 @@ Reglas de datos:
 | 4 | Media | URL de la API repetida en 3 componentes → `import.meta.env.VITE_API_URL`. |
 | 5 | Baja | Limpiar archivos `_old`, `conexion_local.php` y tabla `certificaciones`. |
 | 7 | Media | Respaldo de Railway hecho (2026-12-16). Pendiente evaluar migración (Vercel/Netlify + Neon/Supabase). |
-| 9 | Media | Sección **Casos técnicos**: franja aparte de los proyectos para problemas resueltos (primer caso: bloqueo de la tienda Odoo 17). Falta definir dónde se guarda y cómo se administra. |
 | 8 | Media | `npm install` reporta 8 vulnerabilidades (7 high, 1 critical). Revisar con `npm audit`; **no** usar `--force`. |
 ---
 
