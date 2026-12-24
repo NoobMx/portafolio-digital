@@ -10,6 +10,32 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 - Autenticación en la API (POST/PUT/DELETE abiertos).
 - Mover la URL de la API a `VITE_API_URL`.
 - Limpieza de archivos `_old`, `conexion_local.php` y tabla `certificaciones`.
+- Sección "Casos técnicos" (franja aparte de los proyectos; primer caso: bloqueo de la tienda Odoo 17).
+
+---
+
+## [1.5.0] — 2026-12-24
+
+### Agregado
+- **Orden manual de los proyectos:** campo "Orden" en el admin (1 aparece primero). La vista pública y la tabla del admin se ordenan por ese número; con el mismo orden, el más reciente va antes. Un proyecto nuevo se propone al final.
+- La tabla de proyectos del admin muestra el orden en lugar del ID.
+
+### Cambiado
+- El resumen de la tarjeta muestra hasta **tres renglones** (antes dos) en proyectos y certificaciones; todas las tarjetas siguen midiendo lo mismo.
+- Límite del resumen en el admin: 240 caracteres (antes 160).
+
+### Base de datos
+`database/migrations/003_proyectos_orden.sql` — correr en local y en Railway **antes** de desplegar el backend:
+```sql
+ALTER TABLE proyectos ADD COLUMN IF NOT EXISTS orden INTEGER NOT NULL DEFAULT 0;
+```
+
+### Contenido (producción)
+- 2026-12-24: cargadas las redacciones definitivas de los 6 proyectos (4 actualizados, 2 nuevos: Portfolio Digital y Migración de bases de datos).
+
+### Archivos
+- Nuevo: `database/migrations/003_proyectos_orden.sql`
+- Modificados: `Home.vue`, `TarjetaPortafolio.vue`, `backend/models/Proyecto.php`, `backend/public/proyectos.php`
 
 ---
 

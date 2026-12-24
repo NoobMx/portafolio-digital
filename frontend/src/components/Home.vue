@@ -70,7 +70,7 @@
                             <table class="table custom-table align-middle mb-0">
                                 <thead>
                                     <tr>
-                                        <th scope="col" style="width: 80px;">ID</th>
+                                        <th scope="col" style="width: 80px;">Orden</th>
                                         <th scope="col" style="width: 300px;">Título del Proyecto</th>
                                         <th scope="col">Tecnologías</th>
                                         <th scope="col" class="text-end" style="width: 150px;">Acciones</th>
@@ -78,7 +78,7 @@
                                 </thead>
                                 <tbody>
                                     <tr v-for="proyecto in listaProyectos" :key="proyecto.id_proyecto">
-                                        <td class="text-muted font-monospace small">#{{ proyecto.id_proyecto }}</td>
+                                        <td class="text-muted font-monospace small">#{{ proyecto.orden }}</td>
                                         <td><div class="fw-semibold text-dark">{{ proyecto.titulo }}</div></td>
                                         <td>
                                             <div class="d-flex flex-wrap gap-1">
@@ -319,11 +319,11 @@
                                         <option value="Proyecto personal"></option>
                                     </datalist>
                                 </div>
-                                <div class="col-md-4 mb-3">
+                                <div class="col-md-3 mb-3">
                                     <label class="form-label small fw-bold text-secondary">Periodo</label>
                                     <input v-model="form.periodo" type="text" class="form-control form-control-custom" maxlength="60" placeholder="Ej: 2025 – 2026">
                                 </div>
-                                <div class="col-md-4 mb-3">
+                                <div class="col-md-3 mb-3">
                                     <label class="form-label small fw-bold text-secondary">Estado</label>
                                     <input v-model="form.estado" type="text" class="form-control form-control-custom" maxlength="40" list="estadosProyecto" placeholder="Ej: En producción">
                                     <datalist id="estadosProyecto">
@@ -332,11 +332,15 @@
                                         <option value="Finalizado"></option>
                                     </datalist>
                                 </div>
+                                <div class="col-md-2 mb-3">
+                                    <label class="form-label small fw-bold text-secondary">Orden</label>
+                                    <input v-model.number="form.orden" type="number" min="1" class="form-control form-control-custom" required title="Posición en el portafolio: 1 aparece primero">
+                                </div>
                             </div>
                             <div class="mb-3">
                                 <label class="form-label small fw-bold text-secondary">Resumen para la tarjeta</label>
-                                <textarea v-model="form.resumen" class="form-control form-control-custom" rows="2" maxlength="160" placeholder="Una o dos líneas: qué es y para qué sirve."></textarea>
-                                <div class="form-text">{{ (form.resumen || '').length }}/160 · Es el texto breve de la tarjeta; el detalle completo va en las secciones de abajo.</div>
+                                <textarea v-model="form.resumen" class="form-control form-control-custom" rows="3" maxlength="240" placeholder="Qué es y para qué sirve, empezando por lo más importante."></textarea>
+                                <div class="form-text">{{ (form.resumen || '').length }}/240 · La tarjeta muestra hasta tres renglones; lo que no quepa se corta con "…". El detalle completo va en las secciones de abajo.</div>
                             </div>
                             <div class="mb-3">
                                 <label class="form-label small fw-bold text-secondary">URL de la Imagen de Portada (Opcional)</label>
@@ -538,8 +542,8 @@
                                 </div>
                                 <div class="mb-3">
                                     <label class="form-label fw-bold">Resumen</label>
-                                    <textarea class="form-control" v-model="formArchivo.resumen" rows="2" maxlength="160" placeholder="Ej: Acreditación de dominio del inglés."></textarea>
-                                    <div class="form-text">{{ (formArchivo.resumen || '').length }}/160</div>
+                                    <textarea class="form-control" v-model="formArchivo.resumen" rows="3" maxlength="240" placeholder="Ej: Acreditación de dominio del inglés."></textarea>
+                                    <div class="form-text">{{ (formArchivo.resumen || '').length }}/240 · La tarjeta muestra hasta tres renglones.</div>
                                 </div>
                             </template>
 
@@ -571,6 +575,7 @@
         categoria: '',
         periodo: '',
         estado: '',
+        orden: 1,
         tecnologias: '',
         resumen: '',
         url_imagen: '',
@@ -685,6 +690,8 @@
             abrirModalCrear() {
                 this.editando = false;
                 this.form = formProyectoVacio();
+                // Un proyecto nuevo se propone al final de la lista
+                this.form.orden = Math.max(0, ...this.listaProyectos.map(p => Number(p.orden) || 0)) + 1;
                 this.nuevaImagen = '';
                 this.modalAbierto = true;
             },
@@ -697,6 +704,7 @@
                     periodo: proyecto.periodo || '',
                     estado: proyecto.estado || '',
                     resumen: proyecto.resumen || '',
+                    orden: Number(proyecto.orden) || 1,
                     imagenes: [...(proyecto.imagenes || [])],
                     secciones: separarSecciones(proyecto.descripcion) // el texto guardado se reparte en sus secciones
                 };

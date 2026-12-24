@@ -51,6 +51,7 @@ function llenarProyecto($proyecto, $data) {
     $proyecto->url_imagen = !empty($data['url_imagen']) ? $data['url_imagen'] : '';
     $proyecto->url_github = $data['url_github'] ?? '';
     $proyecto->imagenes = limpiarImagenes($data['imagenes'] ?? []);
+    $proyecto->orden = max(0, (int)($data['orden'] ?? 0));
 }
 
 if ($method === 'POST') {

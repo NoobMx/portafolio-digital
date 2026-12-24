@@ -2,7 +2,7 @@
 
 > Documento de contexto para trabajar el proyecto con Claude (Proyecto de Claude) y para el repositorio.
 > Mantener actualizado junto con `CHANGELOG.md`.
-> Última actualización: 2026-12-24 · Versión actual: **v1.4.0**
+> Última actualización: 2026-12-24 · Versión actual: **v1.5.0**
 
 ---
 
@@ -154,7 +154,8 @@ CREATE TABLE proyectos (
     categoria   VARCHAR(60),                     -- etiqueta de la tarjeta (v1.4.0)
     periodo     VARCHAR(60),                     -- "2025 – 2026" (v1.4.0)
     estado      VARCHAR(40),                     -- "En producción" (v1.4.0)
-    resumen     TEXT                             -- texto breve de la tarjeta (v1.4.0)
+    resumen     TEXT,                            -- texto breve de la tarjeta (v1.4.0)
+    orden       INTEGER NOT NULL DEFAULT 0       -- posición en el portafolio, 1 = primero (v1.5.0)
 );
 
 CREATE TABLE files (
@@ -193,7 +194,8 @@ Reglas de datos:
 - CV y foto de perfil: `files.php?categoria=cv|foto_perfil&single=true` devuelve el registro **más reciente** de esa categoría.
 - Las imágenes son **URLs** (no se suben archivos). Los links de Google Drive (`/file/d/ID/view`) se convierten a `drive.google.com/thumbnail?id=ID&sz=w800` con `urlImagenDirecta()`.
 - Carrusel = `url_imagen` (portada) + `imagenes` (sin repetidas).
-- Migraciones: `database/migrations/NNN_descripcion.sql`, con `IF NOT EXISTS` para poder repetirlas. `001` (imagenes) ya está aplicada en local y en Railway; `002` (formato unificado, v1.4.0) se corre antes de desplegar esa versión.
+- Migraciones: `database/migrations/NNN_descripcion.sql`, con `IF NOT EXISTS` para poder repetirlas. `001` (imagenes) ya está aplicada en local y en Railway; `002` (formato unificado, v1.4.0) también; `003` (orden de proyectos, v1.5.0) se corre antes de desplegar esa versión.
+- Los proyectos se listan con `ORDER BY orden ASC, id_proyecto DESC`.
 
 ---
 
@@ -223,7 +225,7 @@ Reglas de datos:
 
 ## 7.2 Formato unificado de tarjetas y detalle (v1.4.0)
 
-- Proyectos y certificaciones usan `TarjetaPortafolio` (imagen 16:9, título, etiqueta, meta, resumen de 2 renglones, acción) y `ModalDetalle` (título, meta, chips, secciones, pie con botón principal + Cerrar). Cualquier catálogo nuevo debe reutilizarlos.
+- Proyectos y certificaciones usan `TarjetaPortafolio` (imagen 16:9, título, etiqueta, meta, resumen de 3 renglones, acción) y `ModalDetalle` (título, meta, chips, secciones, pie con botón principal + Cerrar). Cualquier catálogo nuevo debe reutilizarlos.
 - Etiqueta azul = categoría de proyecto; verde = etiqueta de certificación. Tema claro.
 - Detalle de proyecto: estructura fija definida en `SECCIONES_PROYECTO` (`utils/secciones.js`): Descripción general, Mi contribución, Implementación, Resultados, Galería y referencias. Solo se muestran las secciones con texto.
 - La descripción se guarda en `proyectos.descripcion` como texto plano con encabezados `## Título`; renglones que empiezan con `- ` son viñetas. **Nunca se usa `v-html`** ni se guarda HTML. El admin edita cada sección en su propio campo (`separarSecciones` / `unirSecciones`).
@@ -240,6 +242,7 @@ Reglas de datos:
 | 4 | Media | URL de la API repetida en 3 componentes → `import.meta.env.VITE_API_URL`. |
 | 5 | Baja | Limpiar archivos `_old`, `conexion_local.php` y tabla `certificaciones`. |
 | 7 | Media | Respaldo de Railway hecho (2026-12-16). Pendiente evaluar migración (Vercel/Netlify + Neon/Supabase). |
+| 9 | Media | Sección **Casos técnicos**: franja aparte de los proyectos para problemas resueltos (primer caso: bloqueo de la tienda Odoo 17). Falta definir dónde se guarda y cómo se administra. |
 | 8 | Media | `npm install` reporta 8 vulnerabilidades (7 high, 1 critical). Revisar con `npm audit`; **no** usar `--force`. |
 ---
 

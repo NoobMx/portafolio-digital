@@ -14,6 +14,7 @@ class Proyecto {
     public $url_imagen;
     public $url_github;
     public $imagenes = []; // Galería del carrusel (arreglo de URLs, se guarda como JSONB)
+    public $orden = 0;     // Posición en el portafolio (1 = primero)
 
     public function __construct($db) {
         $this->conn = $db;
@@ -21,7 +22,8 @@ class Proyecto {
 
     // 1. LEER TODOS
     public function readAll() {
-        $query = "SELECT * FROM proyectos ORDER BY id_proyecto DESC";
+        // Primero por orden; si dos proyectos tienen el mismo, el más reciente va antes
+        $query = "SELECT * FROM proyectos ORDER BY orden ASC, id_proyecto DESC";
         $stmt = $this->conn->prepare($query);
         $stmt->execute();
         $proyectos = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -45,12 +47,13 @@ class Proyecto {
         $stmt->bindValue(':url_imagen', $this->url_imagen);
         $stmt->bindValue(':url_github', $this->url_github);
         $stmt->bindValue(':imagenes', json_encode(array_values($this->imagenes)));
+        $stmt->bindValue(':orden', (int)$this->orden, PDO::PARAM_INT);
     }
 
     // 2. CREAR NUEVO
     public function create() {
-        $query = "INSERT INTO proyectos (titulo, categoria, periodo, estado, resumen, descripcion, tecnologias, url_imagen, url_github, imagenes) 
-                  VALUES (:titulo, :categoria, :periodo, :estado, :resumen, :descripcion, :tecnologias, :url_imagen, :url_github, CAST(:imagenes AS JSONB))";
+        $query = "INSERT INTO proyectos (titulo, categoria, periodo, estado, resumen, descripcion, tecnologias, url_imagen, url_github, imagenes, orden) 
+                  VALUES (:titulo, :categoria, :periodo, :estado, :resumen, :descripcion, :tecnologias, :url_imagen, :url_github, CAST(:imagenes AS JSONB), :orden)";
         $stmt = $this->conn->prepare($query);
         $this->enlazarCampos($stmt);
 
@@ -62,7 +65,7 @@ class Proyecto {
         $query = "UPDATE proyectos 
                   SET titulo = :titulo, categoria = :categoria, periodo = :periodo, estado = :estado, 
                       resumen = :resumen, descripcion = :descripcion, tecnologias = :tecnologias, 
-                      url_imagen = :url_imagen, url_github = :url_github, imagenes = CAST(:imagenes AS JSONB) 
+                      url_imagen = :url_imagen, url_github = :url_github, imagenes = CAST(:imagenes AS JSONB), orden = :orden 
                   WHERE id_proyecto = :id_proyecto";
         $stmt = $this->conn->prepare($query);
         $this->enlazarCampos($stmt);

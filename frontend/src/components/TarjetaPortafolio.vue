@@ -14,7 +14,7 @@
                 <span v-if="etiqueta" class="tarjeta-etiqueta" :class="'etiqueta-' + colorEtiqueta">{{ etiqueta }}</span>
             </div>
             <p class="tarjeta-meta clamp-1">{{ meta }}</p>
-            <p class="tarjeta-resumen clamp-2">{{ resumen }}</p>
+            <p class="tarjeta-resumen clamp-3">{{ resumen }}</p>
             <button type="button" class="tarjeta-accion mt-auto" @click.stop="$emit('abrir')">
                 {{ accion }} <span aria-hidden="true">→</span>
             </button>
@@ -119,7 +119,7 @@ export default {
 .tarjeta-resumen {
     font-size: 0.95rem;
     line-height: 1.5;
-    min-height: 3em; /* dos renglones */
+    min-height: 4.5em; /* tres renglones */
     color: #343a40;
     margin-bottom: 0.75rem;
 }
@@ -135,11 +135,13 @@ export default {
 .tarjeta-accion:hover { text-decoration: underline; }
 .tarjeta-accion:focus-visible { outline: 2px solid #0d6efd; outline-offset: 3px; border-radius: 4px; }
 .clamp-1,
-.clamp-2 {
+.clamp-2,
+.clamp-3 {
     display: -webkit-box;
     -webkit-box-orient: vertical;
     overflow: hidden;
 }
 .clamp-1 { -webkit-line-clamp: 1; line-clamp: 1; }
 .clamp-2 { -webkit-line-clamp: 2; line-clamp: 2; }
+.clamp-3 { -webkit-line-clamp: 3; line-clamp: 3; }
 </style>
