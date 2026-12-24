@@ -2,7 +2,7 @@
 
 > Documento de contexto para trabajar el proyecto con Claude (Proyecto de Claude) y para el repositorio.
 > Mantener actualizado junto con `CHANGELOG.md`.
-> Última actualización: 2026-12-24 · Versión actual: **v1.3.1**
+> Última actualización: 2026-12-24 · Versión actual: **v1.4.0**
 
 ---
 
@@ -97,12 +97,19 @@ portafolio-digital/
 └── frontend/
     └── src/
         ├── main.js  App.vue  router.js  style.css
+        ├── utils/secciones.js   # texto estructurado de proyectos ("## Título", párrafos, viñetas)
         └── components/
-            ├── EstadoCarga.vue  # estados cargando / vacío / error (reutilizable)
+            ├── EstadoCarga.vue        # estados cargando / vacío / error (reutilizable)
+            ├── TarjetaPortafolio.vue  # tarjeta única de proyectos y certificaciones
+            ├── ModalDetalle.vue       # ventana de detalle única (encabezado, chips, cuerpo, pie)
+            ├── ContenidoSecciones.vue # pinta las secciones del texto estructurado
+            ├── CarruselImagenes.vue   # carrusel de la galería
             ├── Portafolio.vue   # vista pública  (ruta /)
             ├── Login.vue        # login          (ruta /login)
             └── Home.vue         # admin          (ruta /admin, 3 pestañas)
-database/                        # respaldos locales (ignorados por Git)
+database/
+├── migrations/                  # SQL numerados (sí se suben a Git)
+└── respaldo_*.sql               # respaldos locales (ignorados por Git)
 ```
 
 Sobrantes por limpiar: `Home_old.vue`, `Portafolio_old.vue`, `models/File_old.php`, `public/files_old.php`, `config/conexion_local.php` (si sigue), tabla `certificaciones`.
@@ -116,9 +123,9 @@ Sin router: cada archivo de `public/` es un endpoint. Respuestas JSON `{ success
 | Endpoint | Métodos | Uso |
 |---|---|---|
 | `auth.php` | POST | `{user, password}` → valida con `password_verify` |
-| `proyectos.php` | GET, POST, PUT, DELETE (`?id=`) | CRUD de proyectos + galería `imagenes` |
+| `proyectos.php` | GET, POST, PUT, DELETE (`?id=`) | CRUD de proyectos: `categoria`, `periodo`, `estado`, `resumen`, `descripcion` por secciones y galería `imagenes` |
 | `experiencia.php` | GET (`?id=` opcional), POST; PUT y DELETE vía POST con `_method` | CRUD de trayectoria |
-| `files.php` | GET (`?categoria=`, `&single=true`), POST, PUT, DELETE (`?id=`) | CRUD de archivos |
+| `files.php` | GET (`?categoria=`, `&single=true`), POST, PUT, DELETE (`?id=`) | CRUD de archivos; en certificaciones también `etiqueta`, `resumen`, `duracion`, `evaluacion`, `nivel` |
 | `index.php` | GET | Prueba de conexión |
 
 ---
@@ -139,11 +146,15 @@ CREATE TABLE usuarios (
 CREATE TABLE proyectos (
     id_proyecto SERIAL PRIMARY KEY,
     titulo      VARCHAR(100) NOT NULL,
-    descripcion TEXT NOT NULL,
+    descripcion TEXT NOT NULL,                   -- detalle completo: texto con secciones "## Título"
     tecnologias VARCHAR(150) NOT NULL,           -- "Vue 3, PHP 8, PostgreSQL"
-    url_imagen  VARCHAR(255) DEFAULT 'https://via.placeholder.com/300x200',  -- portada
+    url_imagen  VARCHAR(255),                    -- portada (sin valor por defecto desde v1.4.0)
     url_github  VARCHAR(255),
-    imagenes    JSONB NOT NULL DEFAULT '[]'::jsonb  -- galería del carrusel (v1.2.0)
+    imagenes    JSONB NOT NULL DEFAULT '[]'::jsonb,  -- galería del carrusel (v1.2.0)
+    categoria   VARCHAR(60),                     -- etiqueta de la tarjeta (v1.4.0)
+    periodo     VARCHAR(60),                     -- "2025 – 2026" (v1.4.0)
+    estado      VARCHAR(40),                     -- "En producción" (v1.4.0)
+    resumen     TEXT                             -- texto breve de la tarjeta (v1.4.0)
 );
 
 CREATE TABLE files (
@@ -154,7 +165,12 @@ CREATE TABLE files (
     emisor        VARCHAR(100),
     fecha_emision DATE,
     url           TEXT NOT NULL,
-    url_miniatura TEXT
+    url_miniatura TEXT,
+    etiqueta      VARCHAR(60),                   -- "C2 Proficient", "Curso completado" (v1.4.0)
+    resumen       TEXT,                          -- texto breve de la tarjeta (v1.4.0)
+    duracion      VARCHAR(60),                   -- (v1.4.0)
+    evaluacion    VARCHAR(100),                  -- (v1.4.0)
+    nivel         VARCHAR(60)                    -- (v1.4.0)
 );
 
 CREATE TABLE experiencia (
@@ -177,6 +193,7 @@ Reglas de datos:
 - CV y foto de perfil: `files.php?categoria=cv|foto_perfil&single=true` devuelve el registro **más reciente** de esa categoría.
 - Las imágenes son **URLs** (no se suben archivos). Los links de Google Drive (`/file/d/ID/view`) se convierten a `drive.google.com/thumbnail?id=ID&sz=w800` con `urlImagenDirecta()`.
 - Carrusel = `url_imagen` (portada) + `imagenes` (sin repetidas).
+- Migraciones: `database/migrations/NNN_descripcion.sql`, con `IF NOT EXISTS` para poder repetirlas. `001` (imagenes) ya está aplicada en local y en Railway; `002` (formato unificado, v1.4.0) se corre antes de desplegar esa versión.
 
 ---
 
@@ -204,6 +221,14 @@ Reglas de datos:
 - Aviso "Despertando el servidor…" tras 4 s (Railway Free duerme backend y BD).
 - Los errores del backend llegan en `response.data.message`.
 
+## 7.2 Formato unificado de tarjetas y detalle (v1.4.0)
+
+- Proyectos y certificaciones usan `TarjetaPortafolio` (imagen 16:9, título, etiqueta, meta, resumen de 2 renglones, acción) y `ModalDetalle` (título, meta, chips, secciones, pie con botón principal + Cerrar). Cualquier catálogo nuevo debe reutilizarlos.
+- Etiqueta azul = categoría de proyecto; verde = etiqueta de certificación. Tema claro.
+- Detalle de proyecto: estructura fija definida en `SECCIONES_PROYECTO` (`utils/secciones.js`): Descripción general, Mi contribución, Implementación, Resultados, Galería y referencias. Solo se muestran las secciones con texto.
+- La descripción se guarda en `proyectos.descripcion` como texto plano con encabezados `## Título`; renglones que empiezan con `- ` son viñetas. **Nunca se usa `v-html`** ni se guarda HTML. El admin edita cada sección en su propio campo (`separarSecciones` / `unirSecciones`).
+- Texto sin encabezados (proyectos anteriores) = "Descripción general". Sin `resumen`, la tarjeta usa el primer párrafo.
+
 ---
 
 ## 8. Pendientes / deuda técnica (backlog)
@@ -214,7 +239,6 @@ Reglas de datos:
 | 3 | Media | La contraseña local ya salió del código (v1.2.1), pero **sigue en el historial de Git** → cambiarla en la PC original y/o hacer privado el repo. |
 | 4 | Media | URL de la API repetida en 3 componentes → `import.meta.env.VITE_API_URL`. |
 | 5 | Baja | Limpiar archivos `_old`, `conexion_local.php` y tabla `certificaciones`. |
-| 6 | Baja | Organizar migraciones SQL en `database/migrations/`. |
 | 7 | Media | Respaldo de Railway hecho (2026-12-16). Pendiente evaluar migración (Vercel/Netlify + Neon/Supabase). |
 | 8 | Media | `npm install` reporta 8 vulnerabilidades (7 high, 1 critical). Revisar con `npm audit`; **no** usar `--force`. |
 ---

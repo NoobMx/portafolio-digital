@@ -31,7 +31,27 @@ if ($method === 'GET') {
     exit;
 }
 
-$data = json_decode(file_get_contents("php://input"), true);
+$data = json_decode(file_get_contents("php://input"), true) ?? [];
+
+// Texto opcional: recortado y con longitud máxima (las columnas tienen límite)
+function textoCorto($valor, $max) {
+    $texto = trim((string)($valor ?? ''));
+    return function_exists('mb_substr') ? mb_substr($texto, 0, $max) : substr($texto, 0, $max);
+}
+
+// Llena el modelo con los datos del formulario (crear y actualizar)
+function llenarProyecto($proyecto, $data) {
+    $proyecto->titulo = textoCorto($data['titulo'], 100);
+    $proyecto->categoria = textoCorto($data['categoria'] ?? '', 60);
+    $proyecto->periodo = textoCorto($data['periodo'] ?? '', 60);
+    $proyecto->estado = textoCorto($data['estado'] ?? '', 40);
+    $proyecto->resumen = trim((string)($data['resumen'] ?? ''));
+    $proyecto->descripcion = (string)($data['descripcion'] ?? '');
+    $proyecto->tecnologias = textoCorto($data['tecnologias'] ?? '', 150);
+    $proyecto->url_imagen = !empty($data['url_imagen']) ? $data['url_imagen'] : '';
+    $proyecto->url_github = $data['url_github'] ?? '';
+    $proyecto->imagenes = limpiarImagenes($data['imagenes'] ?? []);
+}
 
 if ($method === 'POST') {
     if (empty($data['titulo']) || empty($data['tecnologias'])) {
@@ -39,12 +59,7 @@ if ($method === 'POST') {
         exit;
     }
     
-    $proyecto->titulo = $data['titulo'];
-    $proyecto->descripcion = $data['descripcion'] ?? '';
-    $proyecto->tecnologias = $data['tecnologias'];
-    $proyecto->url_imagen = !empty($data['url_imagen']) ? $data['url_imagen'] : 'https://via.placeholder.com/300x200';
-    $proyecto->url_github = $data['url_github'] ?? '';
-    $proyecto->imagenes = limpiarImagenes($data['imagenes'] ?? []);
+    llenarProyecto($proyecto, $data);
 
     if ($proyecto->create()) {
         echo json_encode(["success" => true, "message" => "Proyecto creado exitosamente."]);
@@ -61,12 +76,7 @@ if ($method === 'PUT') {
     }
 
     $proyecto->id_proyecto = $data['id_proyecto'];
-    $proyecto->titulo = $data['titulo'];
-    $proyecto->descripcion = $data['descripcion'] ?? '';
-    $proyecto->tecnologias = $data['tecnologias'];
-    $proyecto->url_imagen = !empty($data['url_imagen']) ? $data['url_imagen'] : 'https://via.placeholder.com/300x200';
-    $proyecto->url_github = $data['url_github'] ?? '';
-    $proyecto->imagenes = limpiarImagenes($data['imagenes'] ?? []);
+    llenarProyecto($proyecto, $data);
 
     if ($proyecto->update()) {
         echo json_encode(["success" => true, "message" => "Proyecto actualizado exitosamente."]);

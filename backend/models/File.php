@@ -11,6 +11,12 @@ class File {
     public $fecha_emision;
     public $url;
     public $url_miniatura;
+    // Tarjeta y detalle de certificaciones (opcionales)
+    public $etiqueta;   // "C2 Proficient", "Curso completado"
+    public $resumen;    // texto breve de la tarjeta
+    public $duracion;   // "40 horas"
+    public $evaluacion; // "76/100"
+    public $nivel;      // "C2"
 
     public function __construct($db) {
         $this->conn = $db;
@@ -37,18 +43,27 @@ class File {
         return $stmt->fetch(PDO::FETCH_ASSOC);
     }
 
-    public function create() {
-        $query = "INSERT INTO files (nombre, categoria, formato, emisor, fecha_emision, url, url_miniatura) 
-                  VALUES (:nombre, :categoria, :formato, :emisor, :fecha_emision, :url, :url_miniatura)";
-        $stmt = $this->conn->prepare($query);
+    // Enlaza los campos que comparten crear y actualizar
+    private function enlazarCampos($stmt) {
+        $stmt->bindValue(':nombre', $this->nombre);
+        $stmt->bindValue(':categoria', $this->categoria);
+        $stmt->bindValue(':formato', $this->formato);
+        $stmt->bindValue(':emisor', $this->emisor);
+        $stmt->bindValue(':fecha_emision', $this->fecha_emision); // null si no tiene fecha
+        $stmt->bindValue(':url', $this->url);
+        $stmt->bindValue(':url_miniatura', $this->url_miniatura);
+        $stmt->bindValue(':etiqueta', $this->etiqueta);
+        $stmt->bindValue(':resumen', $this->resumen);
+        $stmt->bindValue(':duracion', $this->duracion);
+        $stmt->bindValue(':evaluacion', $this->evaluacion);
+        $stmt->bindValue(':nivel', $this->nivel);
+    }
 
-        $stmt->bindParam(':nombre', $this->nombre);
-        $stmt->bindParam(':categoria', $this->categoria);
-        $stmt->bindParam(':formato', $this->formato);
-        $stmt->bindParam(':emisor', $this->emisor);
-        $stmt->bindParam(':fecha_emision', $this->fecha_emision);
-        $stmt->bindParam(':url', $this->url);
-        $stmt->bindParam(':url_miniatura', $this->url_miniatura);
+    public function create() {
+        $query = "INSERT INTO files (nombre, categoria, formato, emisor, fecha_emision, url, url_miniatura, etiqueta, resumen, duracion, evaluacion, nivel) 
+                  VALUES (:nombre, :categoria, :formato, :emisor, :fecha_emision, :url, :url_miniatura, :etiqueta, :resumen, :duracion, :evaluacion, :nivel)";
+        $stmt = $this->conn->prepare($query);
+        $this->enlazarCampos($stmt);
 
         return $stmt->execute();
     }
@@ -56,18 +71,12 @@ class File {
     public function update() {
         $query = "UPDATE files 
                   SET nombre = :nombre, categoria = :categoria, formato = :formato, 
-                      emisor = :emisor, fecha_emision = :fecha_emision, url = :url, url_miniatura = :url_miniatura 
+                      emisor = :emisor, fecha_emision = :fecha_emision, url = :url, url_miniatura = :url_miniatura, 
+                      etiqueta = :etiqueta, resumen = :resumen, duracion = :duracion, evaluacion = :evaluacion, nivel = :nivel 
                   WHERE id_file = :id_file";
         $stmt = $this->conn->prepare($query);
-
-        $stmt->bindParam(':nombre', $this->nombre);
-        $stmt->bindParam(':categoria', $this->categoria);
-        $stmt->bindParam(':formato', $this->formato);
-        $stmt->bindParam(':emisor', $this->emisor);
-        $stmt->bindParam(':fecha_emision', $this->fecha_emision);
-        $stmt->bindParam(':url', $this->url);
-        $stmt->bindParam(':url_miniatura', $this->url_miniatura);
-        $stmt->bindParam(':id_file', $this->id_file);
+        $this->enlazarCampos($stmt);
+        $stmt->bindValue(':id_file', $this->id_file);
 
         return $stmt->execute();
     }

@@ -33,7 +33,29 @@ if ($method === 'GET') {
     exit;
 }
 
-$data = json_decode(file_get_contents("php://input"), true);
+$data = json_decode(file_get_contents("php://input"), true) ?? [];
+
+// Texto opcional: recortado y con longitud máxima (las columnas tienen límite)
+function textoCorto($valor, $max) {
+    $texto = trim((string)($valor ?? ''));
+    return function_exists('mb_substr') ? mb_substr($texto, 0, $max) : substr($texto, 0, $max);
+}
+
+// Llena el modelo con los datos del formulario (crear y actualizar)
+function llenarArchivo($fileModel, $data) {
+    $fileModel->nombre = textoCorto($data['nombre'], 150);
+    $fileModel->categoria = $data['categoria'];
+    $fileModel->formato = $data['formato'] ?? 'pdf';
+    $fileModel->emisor = textoCorto($data['emisor'] ?? '', 100);
+    $fileModel->fecha_emision = !empty($data['fecha_emision']) ? $data['fecha_emision'] : null; // sin fecha se guarda NULL
+    $fileModel->url = $data['url'];
+    $fileModel->url_miniatura = $data['url_miniatura'] ?? '';
+    $fileModel->etiqueta = textoCorto($data['etiqueta'] ?? '', 60);
+    $fileModel->resumen = trim((string)($data['resumen'] ?? ''));
+    $fileModel->duracion = textoCorto($data['duracion'] ?? '', 60);
+    $fileModel->evaluacion = textoCorto($data['evaluacion'] ?? '', 100);
+    $fileModel->nivel = textoCorto($data['nivel'] ?? '', 60);
+}
 
 if ($method === 'POST') {
     if (empty($data['nombre']) || empty($data['categoria']) || empty($data['url'])) {
@@ -41,13 +63,7 @@ if ($method === 'POST') {
         exit;
     }
 
-    $fileModel->nombre = $data['nombre'];
-    $fileModel->categoria = $data['categoria'];
-    $fileModel->formato = $data['formato'] ?? 'pdf';
-    $fileModel->emisor = $data['emisor'] ?? '';
-    $fileModel->fecha_emision = $data['fecha_emision'] ?? null;
-    $fileModel->url = $data['url'];
-    $fileModel->url_miniatura = $data['url_miniatura'] ?? '';
+    llenarArchivo($fileModel, $data);
 
     if ($fileModel->create()) {
         echo json_encode(["success" => true, "message" => "Archivo guardado exitosamente."]);
@@ -58,19 +74,13 @@ if ($method === 'POST') {
 }
 
 if ($method === 'PUT') {
-    if (empty($data['id_file']) || empty($data['nombre'])) {
-        echo json_encode(["success" => false, "message" => "ID y Nombre son requeridos para actualizar."]);
+    if (empty($data['id_file']) || empty($data['nombre']) || empty($data['categoria']) || empty($data['url'])) {
+        echo json_encode(["success" => false, "message" => "ID, Nombre, Categoría y URL son requeridos para actualizar."]);
         exit;
     }
 
     $fileModel->id_file = $data['id_file'];
-    $fileModel->nombre = $data['nombre'];
-    $fileModel->categoria = $data['categoria'];
-    $fileModel->formato = $data['formato'] ?? 'pdf';
-    $fileModel->emisor = $data['emisor'] ?? '';
-    $fileModel->fecha_emision = $data['fecha_emision'] ?? null;
-    $fileModel->url = $data['url'];
-    $fileModel->url_miniatura = $data['url_miniatura'] ?? '';
+    llenarArchivo($fileModel, $data);
 
     if ($fileModel->update()) {
         echo json_encode(["success" => true, "message" => "Archivo actualizado exitosamente."]);

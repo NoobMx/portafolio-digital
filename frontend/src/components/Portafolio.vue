@@ -141,36 +141,20 @@
                 icono="bi-folder2-open"
                 @reintentar="cargarProyectos"
             />
-            <div v-else class="row">
-                <div 
-                    v-for="proyecto in listaProyectos" 
-                    :key="proyecto.id_proyecto" 
-                    class="col-12 col-md-6 col-lg-4 mb-4"
-                >
-                    <div class="card h-100 shadow-sm border-0 card-proyecto" @click="abrirDetalle(proyecto)">
-                        <div class="proyecto-img-wrap position-relative">
-                            <img :src="urlImagenDirecta(proyecto.url_imagen)" class="w-100 h-100 object-fit-cover" :alt="proyecto.titulo">
-                            <span v-if="imagenesProyecto(proyecto).length > 1" class="badge bg-dark bg-opacity-75 position-absolute bottom-0 end-0 m-2">
-                                <i class="bi bi-images me-1"></i>{{ imagenesProyecto(proyecto).length }}
-                            </span>
-                        </div>
-                        <div class="card-body d-flex flex-column">
-                            <h5 class="card-title fw-bold clamp-2">{{ proyecto.titulo }}</h5>
-                            <div class="d-flex flex-wrap gap-1 mb-2">
-                                <span v-for="tec in tecnologiasLista(proyecto.tecnologias).slice(0, 3)" :key="tec" class="badge bg-primary bg-opacity-10 text-primary border border-primary-subtle">{{ tec }}</span>
-                                <span v-if="tecnologiasLista(proyecto.tecnologias).length > 3" class="badge bg-light text-muted border">+{{ tecnologiasLista(proyecto.tecnologias).length - 3 }}</span>
-                            </div>
-                            <p class="card-text text-secondary small clamp-3 mb-3">{{ proyecto.descripcion }}</p>
-                            <div class="mt-auto d-flex gap-2">
-                                <button type="button" class="btn btn-outline-primary btn-sm flex-grow-1" @click.stop="abrirDetalle(proyecto)">
-                                    <i class="bi bi-eye me-1"></i> Ver más
-                                </button>
-                                <a v-if="proyecto.url_github" :href="proyecto.url_github" target="_blank" class="btn btn-dark btn-sm" @click.stop title="Ver código">
-                                    <i class="bi bi-github"></i>
-                                </a>
-                            </div>
-                        </div>
-                    </div>
+            <div v-else class="row g-4">
+                <div v-for="proyecto in listaProyectos" :key="proyecto.id_proyecto" class="col-12 col-md-6 col-lg-4">
+                    <TarjetaPortafolio
+                        :imagen="urlImagenDirecta(proyecto.url_imagen)"
+                        :titulo="proyecto.titulo"
+                        :etiqueta="proyecto.categoria || ''"
+                        color-etiqueta="azul"
+                        :meta="tecnologiasLista(proyecto.tecnologias).join(' · ')"
+                        :resumen="resumenProyecto(proyecto)"
+                        accion="Ver detalles"
+                        :contador="imagenesProyecto(proyecto).length"
+                        icono-vacio="bi-code-square"
+                        @abrir="proyectoSeleccionado = proyecto"
+                    />
                 </div>
             </div>
         </div>
@@ -194,88 +178,89 @@
                 @reintentar="cargarCertificaciones"
             />
             <div v-else class="row g-4">
-                <div 
-                    v-for="cert in listaCertificaciones" 
-                    :key="cert.id_file" 
-                    class="col-12 col-md-6 col-lg-4"
-                >
-                    <div class="card h-100 shadow-sm border-0 card-certificacion">
-                        <!-- Vista previa de la miniatura -->
-                        <div class="position-relative overflow-hidden bg-light rounded-top" style="height: 200px;">
-                            <img 
-                                :src="cert.url_miniatura || 'https://placehold.co/600x400/212529/0d6efd?text=Certificado'" 
-                                :alt="cert.nombre" 
-                                class="w-100 h-100 object-fit-cover"
-                            >
-                            <span class="badge position-absolute top-0 end-0 m-2 shadow-sm" :class="cert.formato === 'pdf' ? 'bg-danger' : 'bg-primary'">
-                                {{ cert.formato ? cert.formato.toUpperCase() : 'PDF' }}
-                            </span>
-                        </div>
-
-                        <!-- Información de la certificación -->
-                        <div class="card-body d-flex flex-column">
-                            <h5 class="card-title fw-bold text-dark h6 mb-1">{{ cert.nombre }}</h5>
-                            <p class="text-muted small mb-3">
-                                <i class="bi bi-building me-1"></i> {{ cert.emisor }} <br>
-                                <i class="bi bi-calendar3 me-1"></i> {{ cert.fecha_emision ? formatearFecha(cert.fecha_emision) : 'Sin fecha' }}
-                            </p>
-                            
-                            <div class="mt-auto pt-2 border-top">
-                                <a 
-                                    :href="cert.url" 
-                                    target="_blank" 
-                                    class="btn btn-outline-primary btn-sm w-100"
-                                >
-                                    <i class="bi bi-eye-fill me-1"></i> Ver Documento
-                                </a>
-                            </div>
-                        </div>
-                    </div>
+                <div v-for="cert in listaCertificaciones" :key="cert.id_file" class="col-12 col-md-6 col-lg-4">
+                    <TarjetaPortafolio
+                        :imagen="urlImagenDirecta(cert.url_miniatura)"
+                        :titulo="cert.nombre"
+                        :etiqueta="cert.etiqueta || ''"
+                        color-etiqueta="verde"
+                        :meta="[cert.emisor, formatearFechaLarga(cert.fecha_emision)].filter(Boolean).join(' · ')"
+                        :resumen="cert.resumen || ''"
+                        accion="Ver credencial"
+                        icono-vacio="bi-patch-check"
+                        @abrir="certSeleccionada = cert"
+                    />
                 </div>
             </div>
         </div>
 
-        <!-- MODAL DETALLE DE PROYECTO -->
-        <div v-if="proyectoSeleccionado" class="modal fade show d-block" tabindex="-1" style="background: rgba(0,0,0,0.6);" @click.self="cerrarDetalle">
-            <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-                <div class="modal-content border-0 shadow-lg">
-                    <div class="modal-header bg-dark text-white border-0">
-                        <h5 class="modal-title fw-bold">{{ proyectoSeleccionado.titulo }}</h5>
-                        <button type="button" class="btn-close btn-close-white" @click="cerrarDetalle"></button>
+        <!-- DETALLE DE PROYECTO -->
+        <ModalDetalle
+            v-if="proyectoSeleccionado"
+            :titulo="proyectoSeleccionado.titulo"
+            :meta="[proyectoSeleccionado.categoria, proyectoSeleccionado.periodo, proyectoSeleccionado.estado].filter(Boolean).join(' · ')"
+            :chips="tecnologiasLista(proyectoSeleccionado.tecnologias)"
+            @cerrar="proyectoSeleccionado = null"
+        >
+            <ContenidoSecciones :secciones="seccionesProyecto" />
+
+            <section v-if="tieneGaleria" class="detalle-seccion">
+                <h3 class="detalle-seccion-titulo">Galería y referencias</h3>
+                <template v-for="(bloque, i) in referenciasProyecto" :key="i">
+                    <p v-if="bloque.tipo === 'parrafo'" class="detalle-texto">{{ bloque.texto }}</p>
+                    <ul v-else class="detalle-texto">
+                        <li v-for="(item, k) in bloque.items" :key="k">{{ item }}</li>
+                    </ul>
+                </template>
+                <CarruselImagenes
+                    v-if="imagenesDetalle.length"
+                    class="mt-3"
+                    :imagenes="imagenesDetalle.map(urlImagenDirecta)"
+                    :alt="proyectoSeleccionado.titulo"
+                />
+            </section>
+
+            <template #pie>
+                <a v-if="proyectoSeleccionado.url_github" :href="proyectoSeleccionado.url_github" target="_blank" rel="noopener" class="btn btn-dark px-4">
+                    <i class="bi bi-github me-1"></i> Ver repositorio
+                </a>
+            </template>
+        </ModalDetalle>
+
+        <!-- DETALLE DE CERTIFICACIÓN -->
+        <ModalDetalle
+            v-if="certSeleccionada"
+            :titulo="certSeleccionada.nombre"
+            :meta="[certSeleccionada.emisor, formatearFechaLarga(certSeleccionada.fecha_emision)].filter(Boolean).join(' · ')"
+            :chips="certSeleccionada.etiqueta ? [certSeleccionada.etiqueta] : []"
+            @cerrar="certSeleccionada = null"
+        >
+            <section v-if="certSeleccionada.resumen" class="detalle-seccion">
+                <h3 class="detalle-seccion-titulo">Descripción</h3>
+                <p class="detalle-texto">{{ certSeleccionada.resumen }}</p>
+            </section>
+
+            <section v-if="datosCertificacion.length" class="detalle-seccion">
+                <h3 class="detalle-seccion-titulo">Datos de la credencial</h3>
+                <dl class="detalle-datos">
+                    <div v-for="dato in datosCertificacion" :key="dato.nombre">
+                        <dt>{{ dato.nombre }}</dt>
+                        <dd>{{ dato.valor }}</dd>
                     </div>
-                    <!-- CARRUSEL DE IMÁGENES -->
-                    <div v-if="imagenesDetalle.length" class="carrusel" @keydown.left="cambiarImagen(-1)" @keydown.right="cambiarImagen(1)" tabindex="0">
-                        <div class="carrusel-pista" :style="{ transform: `translateX(-${indiceImagen * 100}%)` }">
-                            <div v-for="(img, i) in imagenesDetalle" :key="img + i" class="carrusel-slide">
-                                <img :src="urlImagenDirecta(img)" :alt="proyectoSeleccionado.titulo + ' - imagen ' + (i + 1)">
-                            </div>
-                        </div>
-                        <template v-if="imagenesDetalle.length > 1">
-                            <button type="button" class="carrusel-btn izq" @click="cambiarImagen(-1)" aria-label="Anterior"><i class="bi bi-chevron-left"></i></button>
-                            <button type="button" class="carrusel-btn der" @click="cambiarImagen(1)" aria-label="Siguiente"><i class="bi bi-chevron-right"></i></button>
-                            <span class="carrusel-contador">{{ indiceImagen + 1 }} / {{ imagenesDetalle.length }}</span>
-                        </template>
-                    </div>
-                    <div v-if="imagenesDetalle.length > 1" class="carrusel-miniaturas">
-                        <img v-for="(img, i) in imagenesDetalle" :key="'m' + i" :src="urlImagenDirecta(img)" :class="{ activa: i === indiceImagen }" @click="indiceImagen = i" :alt="'Miniatura ' + (i + 1)">
-                    </div>
-                    <div class="modal-body p-4">
-                        <h6 class="fw-bold text-secondary small text-uppercase mb-2">Tecnologías</h6>
-                        <div class="d-flex flex-wrap gap-2 mb-4">
-                            <span v-for="tec in tecnologiasLista(proyectoSeleccionado.tecnologias)" :key="tec" class="badge bg-primary px-3 py-2">{{ tec }}</span>
-                        </div>
-                        <h6 class="fw-bold text-secondary small text-uppercase mb-2">Descripción</h6>
-                        <p class="mb-0" style="white-space: pre-line;">{{ proyectoSeleccionado.descripcion }}</p>
-                    </div>
-                    <div class="modal-footer border-0">
-                        <button type="button" class="btn btn-light border" @click="cerrarDetalle">Cerrar</button>
-                        <a v-if="proyectoSeleccionado.url_github" :href="proyectoSeleccionado.url_github" target="_blank" class="btn btn-dark">
-                            <i class="bi bi-github me-1"></i> Ver Código
-                        </a>
-                    </div>
-                </div>
-            </div>
-        </div>
+                </dl>
+            </section>
+
+            <section v-if="certSeleccionada.url_miniatura" class="detalle-seccion">
+                <h3 class="detalle-seccion-titulo">Vista previa</h3>
+                <img :src="urlImagenDirecta(certSeleccionada.url_miniatura)" :alt="certSeleccionada.nombre" class="detalle-vista-previa">
+            </section>
+
+            <template #pie>
+                <a :href="certSeleccionada.url" target="_blank" rel="noopener" class="btn btn-dark px-4">
+                    <i class="bi bi-box-arrow-up-right me-1"></i> Ver documento original
+                </a>
+            </template>
+        </ModalDetalle>
 
     </div>
 </template>
@@ -283,6 +268,11 @@
 <script>
 import axios from 'axios';
 import EstadoCarga from './EstadoCarga.vue';
+import TarjetaPortafolio from './TarjetaPortafolio.vue';
+import ModalDetalle from './ModalDetalle.vue';
+import ContenidoSecciones from './ContenidoSecciones.vue';
+import CarruselImagenes from './CarruselImagenes.vue';
+import { parsearSecciones, primerParrafo } from '../utils/secciones.js';
 
 // Si el backend tarda más de esto, se muestra el aviso de "despertando el servidor"
 const MS_AVISO_LENTO = 4000;
@@ -291,7 +281,7 @@ const MS_TIMEOUT = 45000;
 
 export default {
     name: 'AppPortafolio',
-    components: { EstadoCarga },
+    components: { EstadoCarga, TarjetaPortafolio, ModalDetalle, ContenidoSecciones, CarruselImagenes },
     data() {
         return {
             listaProyectos: [],
@@ -312,14 +302,37 @@ export default {
             nombreCompleto: 'Cargando...',
             listaExperiencia: [],
             listaCertificaciones: [], // Nueva lista para el catálogo
-            proyectoSeleccionado: null, // Proyecto abierto en el modal de detalle
-            indiceImagen: 0,            // Imagen visible en el carrusel
+            proyectoSeleccionado: null, // Proyecto abierto en el detalle
+            certSeleccionada: null,     // Certificación abierta en el detalle
             urlFotoPerfil: 'https://ui-avatars.com/api/?name=Roberto+Mejia&size=400&background=0d6efd&color=fff&rounded=true' // Respaldo si no hay foto en la BD
         }
     },
     computed: {
         imagenesDetalle() {
             return this.proyectoSeleccionado ? this.imagenesProyecto(this.proyectoSeleccionado) : [];
+        },
+        // Secciones de la descripción, sin "Galería y referencias" (esa se pinta junto al carrusel)
+        seccionesProyecto() {
+            return parsearSecciones(this.proyectoSeleccionado?.descripcion).filter(s => s.clave !== 'referencias');
+        },
+        referenciasProyecto() {
+            const seccion = parsearSecciones(this.proyectoSeleccionado?.descripcion).find(s => s.clave === 'referencias');
+            return seccion ? seccion.bloques : [];
+        },
+        tieneGaleria() {
+            return this.imagenesDetalle.length > 0 || this.referenciasProyecto.length > 0;
+        },
+        // Solo se muestran los datos que tienen valor
+        datosCertificacion() {
+            const c = this.certSeleccionada;
+            if (!c) return [];
+            return [
+                { nombre: 'Institución', valor: c.emisor },
+                { nombre: 'Fecha de emisión', valor: this.formatearFechaLarga(c.fecha_emision) },
+                { nombre: 'Duración', valor: c.duracion },
+                { nombre: 'Evaluación', valor: c.evaluacion },
+                { nombre: 'Nivel', valor: c.nivel }
+            ].filter(d => d.valor);
         }
     },
     mounted() {
@@ -405,20 +418,17 @@ export default {
             return [...new Set(todas)];
         },
 
-        cambiarImagen(dir) {
-            const total = this.imagenesDetalle.length;
-            this.indiceImagen = (this.indiceImagen + dir + total) % total;
+        // Texto breve de la tarjeta: el resumen, o el inicio de la descripción si aún no tiene
+        resumenProyecto(proyecto) {
+            return proyecto.resumen || primerParrafo(proyecto.descripcion);
         },
 
-        abrirDetalle(proyecto) {
-            this.proyectoSeleccionado = proyecto;
-            this.indiceImagen = 0;
-            document.body.style.overflow = 'hidden';
-        },
-
-        cerrarDetalle() {
-            this.proyectoSeleccionado = null;
-            document.body.style.overflow = '';
+        // "2022-06-15" → "Junio 2022"
+        formatearFechaLarga(fechaSql) {
+            if (!fechaSql) return '';
+            const meses = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+            const partes = fechaSql.split('-');
+            return `${meses[parseInt(partes[1]) - 1]} ${partes[0]}`;
         },
 
         formatearFecha(fechaSql) {
@@ -476,19 +486,6 @@ export default {
       transform: translateX(5px);
   }
 
-  /* Nuevos estilos para las tarjetas del catálogo */
-  .card-certificacion {
-      transition: transform 0.25s ease, box-shadow 0.25s ease;
-      border-radius: 12px;
-  }
-  .card-certificacion:hover {
-      transform: translateY(-5px);
-      box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.12) !important;
-  }
-  .object-fit-cover {
-      object-fit: cover;
-  }
-
   /* Foto de perfil: siempre circular y del mismo tamaño, sin importar la imagen */
   .foto-perfil {
       width: 100%;
@@ -498,107 +495,36 @@ export default {
       border: 5px solid white;
   }
 
-  /* Tarjetas de proyectos con tamaño uniforme */
-  .card-proyecto {
-      border-radius: 12px;
-      overflow: hidden;
-      cursor: pointer;
-      transition: transform 0.25s ease, box-shadow 0.25s ease;
+  /* Datos de una certificación dentro del detalle */
+  .detalle-datos {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin-bottom: 0;
   }
-  .card-proyecto:hover {
-      transform: translateY(-5px);
-      box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.12) !important;
-  }
-  .proyecto-img-wrap {
-      height: 200px;
-      background-color: #f8f9fa;
-  }
-  .clamp-2,
-  .clamp-3 {
-      display: -webkit-box;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-  }
-  .clamp-2 { -webkit-line-clamp: 2; line-clamp: 2; }
-  .clamp-3 { -webkit-line-clamp: 3; line-clamp: 3; }
-
-  /* Carrusel del modal de detalle */
-  .carrusel {
-      position: relative;
-      overflow: hidden;
-      background: #111;
-      outline: none;
-      flex-shrink: 0;
-  }
-  .carrusel-pista {
-      display: flex;
-      transition: transform 0.4s ease;
-  }
-  .carrusel-slide {
-      flex: 0 0 100%;
-      height: 400px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-  }
-  .carrusel-slide img {
-      max-width: 100%;
-      max-height: 100%;
-      object-fit: contain; /* Se ve la imagen completa, sin recortes */
-  }
-  .carrusel-btn {
-      position: absolute;
-      top: 50%;
-      transform: translateY(-50%);
-      width: 40px;
-      height: 40px;
-      border: none;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.85);
-      color: #212529;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-      transition: background 0.2s ease;
-  }
-  .carrusel-btn:hover { background: #fff; }
-  .carrusel-btn.izq { left: 12px; }
-  .carrusel-btn.der { right: 12px; }
-  .carrusel-contador {
-      position: absolute;
-      bottom: 10px;
-      right: 12px;
-      background: rgba(0, 0, 0, 0.6);
-      color: #fff;
-      font-size: 0.8rem;
-      padding: 2px 10px;
-      border-radius: 12px;
-  }
-  .carrusel-miniaturas {
-      display: flex;
-      gap: 8px;
-      padding: 10px 16px;
-      overflow-x: auto;
+  .detalle-datos > div {
       background: #f8f9fa;
-      flex-shrink: 0;
+      border-radius: 8px;
+      padding: 10px 14px;
   }
-  .carrusel-miniaturas img {
-      width: 72px;
-      height: 48px;
-      object-fit: cover;
-      border-radius: 6px;
-      cursor: pointer;
-      opacity: 0.55;
-      border: 2px solid transparent;
-      transition: opacity 0.2s ease;
+  .detalle-datos dt {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #6c757d;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
   }
-  .carrusel-miniaturas img:hover { opacity: 0.85; }
-  .carrusel-miniaturas img.activa {
-      opacity: 1;
-      border-color: #0d6efd;
+  .detalle-datos dd {
+      margin: 0;
+      font-weight: 600;
+      color: #212529;
   }
-  @media (max-width: 576px) {
-      .carrusel-slide { height: 240px; }
+  .detalle-vista-previa {
+      width: 100%;
+      max-height: 420px;
+      object-fit: contain;
+      border-radius: 10px;
+      border: 1px solid #e9ecef;
+      background: #f8f9fa;
   }
 </style>

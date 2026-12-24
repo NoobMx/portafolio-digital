@@ -2,11 +2,14 @@
 class Proyecto {
     private $conn;
 
-    // ¡ESTA ES LA PARTE CLAVE QUE EXIGE PHP 8.2+!
-    // Tenemos que declarar explícitamente las variables aquí arriba.
+    // PHP 8.2+ exige declarar las propiedades
     public $id_proyecto;
     public $titulo;
-    public $descripcion;
+    public $categoria;   // etiqueta de la tarjeta: "Sistema empresarial"
+    public $periodo;     // "2025 – 2026"
+    public $estado;      // "En producción"
+    public $resumen;     // texto breve de la tarjeta
+    public $descripcion; // detalle completo: texto con secciones "## Título"
     public $tecnologias;
     public $url_imagen;
     public $url_github;
@@ -30,19 +33,26 @@ class Proyecto {
         return $proyectos;
     }
 
+    // Enlaza los campos que comparten crear y actualizar
+    private function enlazarCampos($stmt) {
+        $stmt->bindValue(':titulo', $this->titulo);
+        $stmt->bindValue(':categoria', $this->categoria);
+        $stmt->bindValue(':periodo', $this->periodo);
+        $stmt->bindValue(':estado', $this->estado);
+        $stmt->bindValue(':resumen', $this->resumen);
+        $stmt->bindValue(':descripcion', $this->descripcion);
+        $stmt->bindValue(':tecnologias', $this->tecnologias);
+        $stmt->bindValue(':url_imagen', $this->url_imagen);
+        $stmt->bindValue(':url_github', $this->url_github);
+        $stmt->bindValue(':imagenes', json_encode(array_values($this->imagenes)));
+    }
+
     // 2. CREAR NUEVO
     public function create() {
-        $query = "INSERT INTO proyectos (titulo, descripcion, tecnologias, url_imagen, url_github, imagenes) 
-                  VALUES (:titulo, :descripcion, :tecnologias, :url_imagen, :url_github, CAST(:imagenes AS JSONB))";
+        $query = "INSERT INTO proyectos (titulo, categoria, periodo, estado, resumen, descripcion, tecnologias, url_imagen, url_github, imagenes) 
+                  VALUES (:titulo, :categoria, :periodo, :estado, :resumen, :descripcion, :tecnologias, :url_imagen, :url_github, CAST(:imagenes AS JSONB))";
         $stmt = $this->conn->prepare($query);
-        $imagenesJson = json_encode(array_values($this->imagenes));
-
-        $stmt->bindParam(':titulo', $this->titulo);
-        $stmt->bindParam(':descripcion', $this->descripcion);
-        $stmt->bindParam(':tecnologias', $this->tecnologias);
-        $stmt->bindParam(':url_imagen', $this->url_imagen);
-        $stmt->bindParam(':url_github', $this->url_github);
-        $stmt->bindParam(':imagenes', $imagenesJson);
+        $this->enlazarCampos($stmt);
 
         return $stmt->execute();
     }
@@ -50,19 +60,13 @@ class Proyecto {
     // 3. ACTUALIZAR EXISTENTE
     public function update() {
         $query = "UPDATE proyectos 
-                  SET titulo = :titulo, descripcion = :descripcion, tecnologias = :tecnologias, 
+                  SET titulo = :titulo, categoria = :categoria, periodo = :periodo, estado = :estado, 
+                      resumen = :resumen, descripcion = :descripcion, tecnologias = :tecnologias, 
                       url_imagen = :url_imagen, url_github = :url_github, imagenes = CAST(:imagenes AS JSONB) 
                   WHERE id_proyecto = :id_proyecto";
         $stmt = $this->conn->prepare($query);
-        $imagenesJson = json_encode(array_values($this->imagenes));
-
-        $stmt->bindParam(':titulo', $this->titulo);
-        $stmt->bindParam(':descripcion', $this->descripcion);
-        $stmt->bindParam(':tecnologias', $this->tecnologias);
-        $stmt->bindParam(':url_imagen', $this->url_imagen);
-        $stmt->bindParam(':url_github', $this->url_github);
-        $stmt->bindParam(':imagenes', $imagenesJson);
-        $stmt->bindParam(':id_proyecto', $this->id_proyecto);
+        $this->enlazarCampos($stmt);
+        $stmt->bindValue(':id_proyecto', $this->id_proyecto);
 
         return $stmt->execute();
     }

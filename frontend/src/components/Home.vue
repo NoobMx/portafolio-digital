@@ -306,7 +306,37 @@
                             </div>
                             <div class="mb-3">
                                 <label class="form-label small fw-bold text-secondary">Tecnologías (Separadas por comas)</label>
-                                <input v-model="form.tecnologias" type="text" class="form-control form-control-custom" required placeholder="Ej: Vue 3, PHP 8, PostgreSQL">
+                                <input v-model="form.tecnologias" type="text" class="form-control form-control-custom" required maxlength="150" placeholder="Ej: Vue 3, PHP 8, PostgreSQL">
+                            </div>
+                            <div class="row">
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label small fw-bold text-secondary">Categoría</label>
+                                    <input v-model="form.categoria" type="text" class="form-control form-control-custom" maxlength="60" list="categoriasProyecto" placeholder="Ej: Sistema empresarial">
+                                    <datalist id="categoriasProyecto">
+                                        <option value="Sistema empresarial"></option>
+                                        <option value="Integración empresarial"></option>
+                                        <option value="Aplicación web"></option>
+                                        <option value="Proyecto personal"></option>
+                                    </datalist>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label small fw-bold text-secondary">Periodo</label>
+                                    <input v-model="form.periodo" type="text" class="form-control form-control-custom" maxlength="60" placeholder="Ej: 2025 – 2026">
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label class="form-label small fw-bold text-secondary">Estado</label>
+                                    <input v-model="form.estado" type="text" class="form-control form-control-custom" maxlength="40" list="estadosProyecto" placeholder="Ej: En producción">
+                                    <datalist id="estadosProyecto">
+                                        <option value="En producción"></option>
+                                        <option value="En desarrollo"></option>
+                                        <option value="Finalizado"></option>
+                                    </datalist>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label small fw-bold text-secondary">Resumen para la tarjeta</label>
+                                <textarea v-model="form.resumen" class="form-control form-control-custom" rows="2" maxlength="160" placeholder="Una o dos líneas: qué es y para qué sirve."></textarea>
+                                <div class="form-text">{{ (form.resumen || '').length }}/160 · Es el texto breve de la tarjeta; el detalle completo va en las secciones de abajo.</div>
                             </div>
                             <div class="mb-3">
                                 <label class="form-label small fw-bold text-secondary">URL de la Imagen de Portada (Opcional)</label>
@@ -340,9 +370,12 @@
                                 <label class="form-label small fw-bold text-secondary">Enlace de GitHub (Opcional)</label>
                                 <input v-model="form.url_github" type="url" class="form-control form-control-custom" placeholder="https://github.com/tu-usuario/repositorio">
                             </div>
-                            <div class="mb-3">
-                                <label class="form-label small fw-bold text-secondary">Descripción</label>
-                                <textarea v-model="form.descripcion" class="form-control form-control-custom" :rows="modalMaximizado ? 14 : 6" placeholder="Describe brevemente el alcance del proyecto..."></textarea>
+                            <hr class="my-4">
+                            <h6 class="fw-bold mb-1">Contenido del detalle</h6>
+                            <p class="text-muted small mb-3">Cada sección aparece en la ventana "Ver detalles" solo si tiene texto. Escribe texto normal; para una lista, empieza cada renglón con un guion (- ).</p>
+                            <div v-for="seccion in seccionesProyecto" :key="seccion.clave" class="mb-3">
+                                <label class="form-label small fw-bold text-secondary">{{ seccion.titulo }}</label>
+                                <textarea v-model="form.secciones[seccion.clave]" class="form-control form-control-custom" :rows="modalMaximizado ? 6 : 3" :placeholder="seccion.ayuda"></textarea>
                             </div>
                             <div class="d-flex justify-content-end gap-2 mt-4">
                                 <button type="button" class="btn btn-light px-4 border" @click="cerrarModal">Cancelar</button>
@@ -424,7 +457,7 @@
 
         <!-- ARCHIVOS Y CERTIFICACIONES MODAL -->
         <div class="modal fade" id="modalArchivo" tabindex="-1" aria-hidden="true">
-            <div class="modal-dialog modal-lg">
+            <div class="modal-dialog modal-lg modal-dialog-scrollable">
                 <div class="modal-content">
                     <div class="modal-header text-bg-success">
                         <h5 class="modal-title">{{ editandoArchivo ? 'Editar Archivo' : 'Nuevo Archivo / Certificación' }}</h5>
@@ -476,8 +509,39 @@
                             <div class="mb-3">
                                 <label class="form-label fw-bold">URL de la Imagen en Miniatura (Opcional)</label>
                                 <input type="url" class="form-control" v-model="formArchivo.url_miniatura" placeholder="https://ejemplo.com/miniatura.jpg">
-                                <div class="form-text">Si la dejas vacía, usará una miniatura genérica.</div>
+                                <div class="form-text">Si la dejas vacía, la tarjeta muestra un ícono genérico.</div>
                             </div>
+
+                            <template v-if="formArchivo.categoria === 'certificacion' || formArchivo.categoria === 'reconocimiento'">
+                                <hr class="my-4">
+                                <h6 class="fw-bold mb-1">Tarjeta y detalle</h6>
+                                <p class="text-muted small mb-3">Todo es opcional: en la vista pública solo aparece lo que llenes.</p>
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label fw-bold">Etiqueta de la tarjeta</label>
+                                        <input type="text" class="form-control" v-model="formArchivo.etiqueta" maxlength="60" placeholder="Ej: C2 Proficient, Curso completado">
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label fw-bold">Nivel</label>
+                                        <input type="text" class="form-control" v-model="formArchivo.nivel" maxlength="60" placeholder="Ej: C2, Intermedio, Profesional">
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label fw-bold">Duración</label>
+                                        <input type="text" class="form-control" v-model="formArchivo.duracion" maxlength="60" placeholder="Ej: 40 horas">
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label fw-bold">Evaluación</label>
+                                        <input type="text" class="form-control" v-model="formArchivo.evaluacion" maxlength="100" placeholder="Ej: 76/100">
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label fw-bold">Resumen</label>
+                                    <textarea class="form-control" v-model="formArchivo.resumen" rows="2" maxlength="160" placeholder="Ej: Acreditación de dominio del inglés."></textarea>
+                                    <div class="form-text">{{ (formArchivo.resumen || '').length }}/160</div>
+                                </div>
+                            </template>
 
                             <div class="text-end mt-4">
                                 <button type="button" class="btn btn-secondary me-2" data-bs-dismiss="modal">Cancelar</button>
@@ -499,6 +563,37 @@
     import Swal from 'sweetalert2';
     import * as bootstrap from 'bootstrap';
     import EstadoCarga from './EstadoCarga.vue';
+    import { SECCIONES_PROYECTO, separarSecciones, unirSecciones } from '../utils/secciones.js';
+
+    const formProyectoVacio = () => ({
+        id_proyecto: null,
+        titulo: '',
+        categoria: '',
+        periodo: '',
+        estado: '',
+        tecnologias: '',
+        resumen: '',
+        url_imagen: '',
+        url_github: '',
+        imagenes: [],
+        secciones: separarSecciones('')
+    });
+
+    const formArchivoVacio = () => ({
+        id_file: null,
+        nombre: '',
+        categoria: 'certificacion',
+        formato: 'pdf',
+        emisor: '',
+        fecha_emision: '',
+        url: '',
+        url_miniatura: '',
+        etiqueta: '',
+        resumen: '',
+        duracion: '',
+        evaluacion: '',
+        nivel: ''
+    });
 
     export default {
         name: 'AppHome',
@@ -525,15 +620,8 @@
                 modalMaximizado: false,
                 editando: false,
                 nuevaImagen: '',
-                form: {
-                    id_proyecto: null,
-                    titulo: '',
-                    tecnologias: '',
-                    url_imagen: '',
-                    url_github: '',
-                    descripcion: '',
-                    imagenes: []
-                },
+                seccionesProyecto: SECCIONES_PROYECTO, // estructura fija del detalle
+                form: formProyectoVacio(),
                 
                 // Experiencia
                 listaExperiencia: [],
@@ -553,16 +641,7 @@
 
                 // Archivos
                 listaArchivos: [],
-                formArchivo: {
-                    id_file: null,
-                    nombre: '',
-                    categoria: 'certificacion',
-                    formato: 'pdf',
-                    emisor: '',
-                    fecha_emision: '',
-                    url: '',
-                    url_miniatura: ''
-                },
+                formArchivo: formArchivoVacio(),
                 editandoArchivo: false,
                 modalArchivoInstancia: null
             }
@@ -605,13 +684,22 @@
             },
             abrirModalCrear() {
                 this.editando = false;
-                this.form = { id_proyecto: null, titulo: '', tecnologias: '', url_imagen: '', url_github: '', descripcion: '', imagenes: [] };
+                this.form = formProyectoVacio();
                 this.nuevaImagen = '';
                 this.modalAbierto = true;
             },
             abrirModalEditar(proyecto) {
                 this.editando = true;
-                this.form = { ...proyecto, imagenes: [...(proyecto.imagenes || [])] };
+                this.form = {
+                    ...formProyectoVacio(),
+                    ...proyecto,
+                    categoria: proyecto.categoria || '',
+                    periodo: proyecto.periodo || '',
+                    estado: proyecto.estado || '',
+                    resumen: proyecto.resumen || '',
+                    imagenes: [...(proyecto.imagenes || [])],
+                    secciones: separarSecciones(proyecto.descripcion) // el texto guardado se reparte en sus secciones
+                };
                 this.nuevaImagen = '';
                 this.modalAbierto = true;
             },
@@ -643,12 +731,15 @@
             async guardarProyecto() {
                 // Si dejaste una URL escrita sin presionar "Agregar", también se guarda
                 if (this.nuevaImagen.trim()) this.agregarImagen();
+                // Las secciones se guardan juntas en "descripcion" como texto con encabezados "## Título"
+                const { secciones, ...datos } = this.form;
+                datos.descripcion = unirSecciones(secciones);
                 try {
                     let response;
                     if (this.editando) {
-                        response = await axios.put(this.basePath + 'proyectos.php', this.form);
+                        response = await axios.put(this.basePath + 'proyectos.php', datos);
                     } else {
-                        response = await axios.post(this.basePath + 'proyectos.php', this.form);
+                        response = await axios.post(this.basePath + 'proyectos.php', datos);
                     }
 
                     if (response.data.success) {
@@ -785,21 +876,14 @@
             },
             abrirModalArchivo() {
                 this.editandoArchivo = false;
-                this.formArchivo = {
-                    id_file: null,
-                    nombre: '',
-                    categoria: 'certificacion',
-                    formato: 'pdf',
-                    emisor: '',
-                    fecha_emision: '',
-                    url: '',
-                    url_miniatura: ''
-                };
+                this.formArchivo = formArchivoVacio();
                 this.modalArchivoInstancia.show();
             },
             editarArchivo(file) {
                 this.editandoArchivo = true;
-                this.formArchivo = { ...file };
+                // Los campos opcionales pueden venir en null desde la base de datos
+                const limpio = Object.fromEntries(Object.entries(file).map(([k, v]) => [k, v ?? '']));
+                this.formArchivo = { ...formArchivoVacio(), ...limpio };
                 this.modalArchivoInstancia.show();
             },
             async guardarArchivo() {

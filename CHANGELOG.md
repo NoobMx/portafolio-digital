@@ -13,6 +13,49 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 
 ---
 
+## [1.4.0] — 2026-12-24
+
+### Agregado
+- **Formato visual unificado** para proyectos y certificaciones: misma tarjeta (`TarjetaPortafolio.vue`) y misma ventana de detalle (`ModalDetalle.vue`).
+- Tarjeta: imagen 16:9, título, etiqueta de categoría, información secundaria, resumen de dos renglones y acción "Ver detalles →" / "Ver credencial →". Todas miden lo mismo.
+- Detalle de proyecto con estructura fija: encabezado (Categoría · Periodo · Estado y tecnologías) y secciones Descripción general, Mi contribución, Implementación, Resultados y Galería y referencias (con el carrusel).
+- Detalle de certificación: institución, fecha de emisión, duración, evaluación, nivel, vista previa y botón "Ver documento original".
+- Texto estructurado: la descripción se guarda como texto plano con encabezados `## Título`; párrafos y viñetas (`- `) se pintan con componentes de Vue, sin HTML (`utils/secciones.js`, `ContenidoSecciones.vue`).
+- Admin de proyectos: Categoría, Periodo, Estado, Resumen para la tarjeta y un campo por cada sección del detalle.
+- Admin de archivos: Etiqueta, Nivel, Duración, Evaluación y Resumen (solo para certificaciones y reconocimientos).
+- Carpeta `database/migrations/` con las migraciones numeradas.
+
+### Cambiado
+- El carrusel pasó a su propio componente (`CarruselImagenes.vue`) y se muestra dentro de "Galería y referencias".
+- Si un proyecto o certificación no tiene imagen (o no carga), la tarjeta muestra un ícono en lugar de una imagen externa de relleno.
+- Los proyectos anteriores siguen funcionando: su descripción aparece como "Descripción general" y, mientras no tengan resumen, la tarjeta usa el inicio de la descripción.
+
+### Corregido
+- Guardar un archivo sin fecha de emisión ya no falla (se guarda como `NULL`).
+
+### Base de datos
+`database/migrations/002_formato_unificado.sql` — correr en local y en Railway **antes** de desplegar el backend:
+```sql
+ALTER TABLE proyectos
+    ADD COLUMN IF NOT EXISTS categoria VARCHAR(60),
+    ADD COLUMN IF NOT EXISTS periodo   VARCHAR(60),
+    ADD COLUMN IF NOT EXISTS estado    VARCHAR(40),
+    ADD COLUMN IF NOT EXISTS resumen   TEXT;
+ALTER TABLE proyectos ALTER COLUMN url_imagen DROP DEFAULT;
+ALTER TABLE files
+    ADD COLUMN IF NOT EXISTS etiqueta   VARCHAR(60),
+    ADD COLUMN IF NOT EXISTS resumen    TEXT,
+    ADD COLUMN IF NOT EXISTS duracion   VARCHAR(60),
+    ADD COLUMN IF NOT EXISTS evaluacion VARCHAR(100),
+    ADD COLUMN IF NOT EXISTS nivel      VARCHAR(60);
+```
+
+### Archivos
+- Nuevos: `frontend/src/utils/secciones.js`, `frontend/src/components/TarjetaPortafolio.vue`, `ModalDetalle.vue`, `ContenidoSecciones.vue`, `CarruselImagenes.vue`, `database/migrations/001_proyectos_imagenes.sql`, `002_formato_unificado.sql`
+- Modificados: `Portafolio.vue`, `Home.vue`, `backend/models/Proyecto.php`, `File.php`, `backend/public/proyectos.php`, `files.php`
+
+---
+
 ## [1.3.1] — 2026-12-24
 
 ### Corregido
