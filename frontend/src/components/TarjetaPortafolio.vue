@@ -14,6 +14,7 @@
                 <span v-if="etiqueta" class="tarjeta-etiqueta" :class="'etiqueta-' + colorEtiqueta">{{ etiqueta }}</span>
             </div>
             <p class="tarjeta-meta clamp-1">{{ meta }}</p>
+            <p class="tarjeta-meta clamp-1">{{ meta2 }}</p>
             <p class="tarjeta-resumen clamp-3">{{ resumen }}</p>
             <button type="button" class="tarjeta-accion mt-auto" @click.stop="$emit('abrir')">
                 {{ accion }} <span aria-hidden="true">→</span>
@@ -30,7 +31,8 @@ export default {
         titulo: { type: String, required: true },
         etiqueta: { type: String, default: '' },          // categoría del proyecto o nivel de la certificación
         colorEtiqueta: { type: String, default: 'azul' }, // 'azul' | 'verde'
-        meta: { type: String, default: '' },              // información secundaria: "Python · Odoo" o "EF SET · Junio 2022"
+        meta: { type: String, default: '' },              // información secundaria: "Python · Odoo" o "Curso · Tecnológico de Monterrey"
+        meta2: { type: String, default: '' },             // segundo renglón: "2025 – 2026 · En producción" o "Junio de 2026 · 42 horas"
         resumen: { type: String, default: '' },
         accion: { type: String, default: 'Ver detalles' },
         contador: { type: Number, default: 0 },           // número de imágenes (se muestra si hay más de una)
@@ -93,6 +95,8 @@ export default {
 .tarjeta-titulo {
     font-size: 1.1rem;
     font-weight: 700;
+    line-height: 1.3;
+    min-height: 2.6em; /* dos renglones: un título largo no cambia el alto de la tarjeta */
     color: #212529;
     margin-bottom: 0.5rem;
 }
@@ -114,9 +118,10 @@ export default {
     line-height: 1.5;
     min-height: 1.5em;
     color: #6c757d;
-    margin-bottom: 0.25rem;
+    margin-bottom: 0;
 }
 .tarjeta-resumen {
+    margin-top: 0.35rem;
     font-size: 0.95rem;
     line-height: 1.5;
     min-height: 4.5em; /* tres renglones */

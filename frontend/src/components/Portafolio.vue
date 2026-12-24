@@ -149,6 +149,7 @@
                         :etiqueta="proyecto.categoria || ''"
                         color-etiqueta="azul"
                         :meta="tecnologiasLista(proyecto.tecnologias).join(' · ')"
+                        :meta2="[proyecto.periodo, proyecto.estado].filter(Boolean).join(' · ')"
                         :resumen="resumenProyecto(proyecto)"
                         accion="Ver detalles"
                         :contador="imagenesProyecto(proyecto).length"
@@ -194,8 +195,18 @@
         <div id="certificaciones" class="container mb-5 pt-4">
             <div class="row mb-4">
                 <div class="col-12">
-                    <h2 class="border-bottom pb-2">Certificaciones y Credenciales</h2>
+                    <h2 class="border-bottom pb-2">Certificaciones y formación complementaria</h2>
                 </div>
+            </div>
+
+            <!-- Filtros por área: solo aparecen si hay credenciales de más de un área -->
+            <div v-if="estado.certificaciones === 'listo' && areasCertificaciones.length > 1" class="filtros mb-4" role="group" aria-label="Filtrar credenciales por área">
+                <button type="button" class="filtro" :class="{ activo: filtroArea === '' }" :aria-pressed="filtroArea === ''" @click="filtroArea = ''">
+                    Todas <span class="filtro-conteo">{{ listaCertificaciones.length }}</span>
+                </button>
+                <button v-for="area in areasCertificaciones" :key="area.nombre" type="button" class="filtro" :class="{ activo: filtroArea === area.nombre }" :aria-pressed="filtroArea === area.nombre" @click="filtroArea = area.nombre">
+                    {{ area.nombre }} <span class="filtro-conteo">{{ area.total }}</span>
+                </button>
             </div>
 
             <EstadoCarga
@@ -209,13 +220,14 @@
                 @reintentar="cargarCertificaciones"
             />
             <div v-else class="row g-4">
-                <div v-for="cert in listaCertificaciones" :key="cert.id_file" class="col-12 col-md-6 col-lg-4">
+                <div v-for="cert in certificacionesFiltradas" :key="cert.id_file" class="col-12 col-md-6 col-lg-4">
                     <TarjetaPortafolio
                         :imagen="urlImagenDirecta(cert.url_miniatura)"
                         :titulo="cert.nombre"
                         :etiqueta="cert.etiqueta || ''"
                         color-etiqueta="verde"
-                        :meta="[cert.emisor, formatearFechaLarga(cert.fecha_emision)].filter(Boolean).join(' · ')"
+                        :meta="[cert.tipo_credencial, cert.emisor].filter(Boolean).join(' · ')"
+                        :meta2="[formatearFechaLarga(cert.fecha_emision), cert.duracion].filter(Boolean).join(' · ')"
                         :resumen="cert.resumen || ''"
                         accion="Ver credencial"
                         icono-vacio="bi-patch-check"
@@ -262,13 +274,19 @@
         <ModalDetalle
             v-if="certSeleccionada"
             :titulo="certSeleccionada.nombre"
-            :meta="[certSeleccionada.emisor, formatearFechaLarga(certSeleccionada.fecha_emision)].filter(Boolean).join(' · ')"
+            :meta="[certSeleccionada.tipo_credencial, certSeleccionada.emisor].filter(Boolean).join(' · ')"
             :chips="certSeleccionada.etiqueta ? [certSeleccionada.etiqueta] : []"
             @cerrar="certSeleccionada = null"
         >
-            <section v-if="certSeleccionada.resumen" class="detalle-seccion">
+            <!-- El detalle usa la descripción; si no tiene, el resumen de la tarjeta -->
+            <section v-if="descripcionCertificacion.length" class="detalle-seccion">
                 <h3 class="detalle-seccion-titulo">Descripción</h3>
-                <p class="detalle-texto">{{ certSeleccionada.resumen }}</p>
+                <template v-for="(bloque, i) in descripcionCertificacion" :key="i">
+                    <p v-if="bloque.tipo === 'parrafo'" class="detalle-texto">{{ bloque.texto }}</p>
+                    <ul v-else class="detalle-texto">
+                        <li v-for="(item, k) in bloque.items" :key="k">{{ item }}</li>
+                    </ul>
+                </template>
             </section>
 
             <section v-if="datosCertificacion.length" class="detalle-seccion">
@@ -287,7 +305,10 @@
             </section>
 
             <template #pie>
-                <a :href="certSeleccionada.url" target="_blank" rel="noopener" class="btn btn-dark px-4">
+                <a v-if="certSeleccionada.url_verificacion" :href="certSeleccionada.url_verificacion" target="_blank" rel="noopener" class="btn btn-outline-dark px-4">
+                    <i class="bi bi-patch-check me-1"></i> Verificar credencial
+                </a>
+                <a v-if="certSeleccionada.url" :href="certSeleccionada.url" target="_blank" rel="noopener" class="btn btn-dark px-4">
                     <i class="bi bi-box-arrow-up-right me-1"></i> Ver documento original
                 </a>
             </template>
@@ -309,6 +330,8 @@ import { parsearSecciones, primerParrafo, bloquesDeTexto } from '../utils/seccio
 const MS_AVISO_LENTO = 4000;
 // Tiempo máximo de espera por petición antes de mostrar el error con "Reintentar"
 const MS_TIMEOUT = 45000;
+// Orden en que se muestran las áreas de las credenciales (las que no estén aquí van al final)
+const AREAS_CREDENCIAL = ['Idiomas', 'Formación tecnológica', 'Otras áreas de formación'];
 
 export default {
     name: 'AppPortafolio',
@@ -336,6 +359,7 @@ export default {
             listaCasos: [],           // Casos técnicos (franja opcional)
             proyectoSeleccionado: null, // Proyecto abierto en el detalle
             certSeleccionada: null,     // Certificación abierta en el detalle
+            filtroArea: '',             // Área elegida en los filtros de credenciales ('' = todas)
             urlFotoPerfil: 'https://ui-avatars.com/api/?name=Roberto+Mejia&size=400&background=0d6efd&color=fff&rounded=true' // Respaldo si no hay foto en la BD
         }
     },
@@ -358,13 +382,44 @@ export default {
         datosCertificacion() {
             const c = this.certSeleccionada;
             if (!c) return [];
+            // Si empieza y termina el mismo mes, se muestra una sola vez
+            const periodo = [...new Set([this.formatearFechaLarga(c.fecha_inicio), this.formatearFechaLarga(c.fecha_fin)].filter(Boolean))].join(' – ');
             return [
+                { nombre: 'Tipo', valor: c.tipo_credencial },
                 { nombre: 'Institución', valor: c.emisor },
-                { nombre: 'Fecha de emisión', valor: this.formatearFechaLarga(c.fecha_emision) },
+                { nombre: 'Nivel', valor: c.nivel },
+                { nombre: 'Puntuación', valor: c.evaluacion },
                 { nombre: 'Duración', valor: c.duracion },
-                { nombre: 'Evaluación', valor: c.evaluacion },
-                { nombre: 'Nivel', valor: c.nivel }
+                { nombre: 'Periodo cursado', valor: periodo },
+                { nombre: 'Fecha de emisión', valor: this.formatearFechaLarga(c.fecha_emision) }
             ].filter(d => d.valor);
+        },
+        descripcionCertificacion() {
+            const c = this.certSeleccionada;
+            return c ? bloquesDeTexto(c.descripcion || c.resumen) : [];
+        },
+        // Agrupadas por área (orden fijo de AREAS_CREDENCIAL) y, dentro de cada una, de la más reciente a la más antigua
+        certificacionesOrdenadas() {
+            const posicion = (area) => {
+                const i = AREAS_CREDENCIAL.indexOf(area);
+                return i === -1 ? AREAS_CREDENCIAL.length : i;
+            };
+            return [...this.listaCertificaciones].sort((a, b) =>
+                posicion(a.area) - posicion(b.area)
+                || (a.area || '').localeCompare(b.area || '')
+                || (b.fecha_emision || '').localeCompare(a.fecha_emision || ''));
+        },
+        // Áreas presentes, con su conteo, en el mismo orden en que se muestran
+        areasCertificaciones() {
+            const conteo = new Map();
+            for (const c of this.certificacionesOrdenadas) {
+                if (c.area) conteo.set(c.area, (conteo.get(c.area) || 0) + 1);
+            }
+            return [...conteo].map(([nombre, total]) => ({ nombre, total }));
+        },
+        certificacionesFiltradas() {
+            const existe = this.areasCertificaciones.some(a => a.nombre === this.filtroArea);
+            return existe ? this.certificacionesOrdenadas.filter(c => c.area === this.filtroArea) : this.certificacionesOrdenadas;
         }
     },
     mounted() {
@@ -470,12 +525,12 @@ export default {
             return proyecto.resumen || primerParrafo(proyecto.descripcion);
         },
 
-        // "2022-06-15" → "Junio 2022"
+        // "2022-06-15" → "Junio de 2022"
         formatearFechaLarga(fechaSql) {
             if (!fechaSql) return '';
             const meses = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
             const partes = fechaSql.split('-');
-            return `${meses[parseInt(partes[1]) - 1]} ${partes[0]}`;
+            return `${meses[parseInt(partes[1]) - 1]} de ${partes[0]}`;
         },
 
         formatearFecha(fechaSql) {
@@ -597,6 +652,35 @@ export default {
   }
   @media (max-width: 576px) {
       .caso { flex-direction: column; padding: 1.25rem; }
+  }
+
+  /* Filtros de credenciales */
+  .filtros {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+  }
+  .filtro {
+      border: 1px solid #dee2e6;
+      background: #fff;
+      color: #495057;
+      font-size: 0.9rem;
+      font-weight: 500;
+      padding: 6px 14px;
+      border-radius: 999px;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+  .filtro:hover { border-color: #adb5bd; }
+  .filtro.activo {
+      background: #212529;
+      border-color: #212529;
+      color: #fff;
+  }
+  .filtro:focus-visible { outline: 2px solid #0d6efd; outline-offset: 2px; }
+  .filtro-conteo {
+      font-size: 0.78rem;
+      opacity: 0.7;
+      margin-left: 4px;
   }
 
   /* Datos de una certificación dentro del detalle */

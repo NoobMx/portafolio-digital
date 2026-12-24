@@ -13,6 +13,43 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 
 ---
 
+## [1.7.0] — 2026-12-24
+
+### Agregado
+- La sección pasa a llamarse **"Certificaciones y formación complementaria"** y tiene **filtros por área** (Todas, Idiomas, Formación tecnológica, Otras áreas de formación) con el número de credenciales de cada una. Los filtros solo aparecen si hay más de un área.
+- Credenciales agrupadas por área y, dentro de cada una, de la más reciente a la más antigua.
+- Tarjeta de credencial: "Tipo · Institución" y "Fecha de emisión · Duración". Las puntuaciones quedan solo en el detalle.
+- Detalle de credencial: descripción propia (párrafos y viñetas), tipo, nivel, puntuación, duración, periodo cursado y botón "Verificar credencial".
+- Admin de archivos: Tipo de credencial, Área, Descripción para el detalle, periodo cursado y URL de verificación.
+- Tarjetas de proyecto: segundo renglón con "Periodo · Estado".
+
+### Cambiado
+- El enlace al documento es **opcional** en certificaciones y reconocimientos (sigue siendo obligatorio para CV y foto de perfil). Sin enlace, no se muestra "Ver documento original".
+- Las fechas largas se escriben "Junio de 2022".
+- El título de la tarjeta reserva dos renglones para que todas midan lo mismo aunque el título sea largo.
+
+### Base de datos
+`database/migrations/005_credenciales.sql` — correr en local y en Railway **antes** de desplegar el backend:
+```sql
+ALTER TABLE files
+    ADD COLUMN IF NOT EXISTS tipo_credencial  VARCHAR(40),
+    ADD COLUMN IF NOT EXISTS area             VARCHAR(60),
+    ADD COLUMN IF NOT EXISTS descripcion      TEXT,
+    ADD COLUMN IF NOT EXISTS fecha_inicio     DATE,
+    ADD COLUMN IF NOT EXISTS fecha_fin        DATE,
+    ADD COLUMN IF NOT EXISTS url_verificacion TEXT;
+```
+Duración, puntuación (`evaluacion`) y nivel ya existían desde la migración 002, como texto ("42 horas", "8.67/10").
+
+### Contenido (producción)
+- 2026-12-24: publicado el caso técnico "Bloqueo recurrente de la tienda en línea de Odoo 17".
+
+### Archivos
+- Nuevo: `database/migrations/005_credenciales.sql`
+- Modificados: `Portafolio.vue`, `Home.vue`, `TarjetaPortafolio.vue`, `backend/models/File.php`, `backend/public/files.php`
+
+---
+
 ## [1.6.0] — 2026-12-24
 
 ### Agregado

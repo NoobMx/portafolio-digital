@@ -2,7 +2,7 @@
 
 > Documento de contexto para trabajar el proyecto con Claude (Proyecto de Claude) y para el repositorio.
 > Mantener actualizado junto con `CHANGELOG.md`.
-> Última actualización: 2026-12-24 · Versión actual: **v1.6.0**
+> Última actualización: 2026-12-24 · Versión actual: **v1.7.0**
 
 ---
 
@@ -125,7 +125,7 @@ Sin router: cada archivo de `public/` es un endpoint. Respuestas JSON `{ success
 | `auth.php` | POST | `{user, password}` → valida con `password_verify` |
 | `proyectos.php` | GET, POST, PUT, DELETE (`?id=`) | CRUD de proyectos: `categoria`, `periodo`, `estado`, `resumen`, `descripcion` por secciones y galería `imagenes` |
 | `experiencia.php` | GET (`?id=` opcional), POST; PUT y DELETE vía POST con `_method` | CRUD de trayectoria |
-| `files.php` | GET (`?categoria=`, `&single=true`), POST, PUT, DELETE (`?id=`) | CRUD de archivos; en certificaciones también `etiqueta`, `resumen`, `duracion`, `evaluacion`, `nivel` |
+| `files.php` | GET (`?categoria=`, `&single=true`), POST, PUT, DELETE (`?id=`) | CRUD de archivos; en credenciales también `etiqueta`, `resumen`, `duracion`, `evaluacion`, `nivel`, `tipo_credencial`, `area`, `descripcion`, `fecha_inicio`, `fecha_fin`, `url_verificacion`. `url` es opcional en certificaciones y reconocimientos |
 | `casos.php` | GET, POST, PUT, DELETE (`?id=`) | CRUD de casos técnicos |
 | `index.php` | GET | Prueba de conexión |
 
@@ -166,13 +166,19 @@ CREATE TABLE files (
     formato       VARCHAR(10)  NOT NULL,         -- pdf | png | jpg
     emisor        VARCHAR(100),
     fecha_emision DATE,
-    url           TEXT NOT NULL,
+    url           TEXT NOT NULL,                 -- puede ir vacío ('') en credenciales sin documento digitalizado
     url_miniatura TEXT,
     etiqueta      VARCHAR(60),                   -- "C2 Proficient", "Curso completado" (v1.4.0)
     resumen       TEXT,                          -- texto breve de la tarjeta (v1.4.0)
     duracion      VARCHAR(60),                   -- (v1.4.0)
     evaluacion    VARCHAR(100),                  -- (v1.4.0)
-    nivel         VARCHAR(60)                    -- (v1.4.0)
+    nivel         VARCHAR(60),                   -- (v1.4.0)
+    tipo_credencial  VARCHAR(40),                -- "Acreditación", "Curso", "Constancia" (v1.7.0)
+    area             VARCHAR(60),                -- grupo del filtro (v1.7.0)
+    descripcion      TEXT,                       -- texto del detalle (v1.7.0)
+    fecha_inicio     DATE,                       -- periodo cursado (v1.7.0)
+    fecha_fin        DATE,
+    url_verificacion TEXT                        -- (v1.7.0)
 );
 
 CREATE TABLE experiencia (
@@ -204,7 +210,7 @@ Reglas de datos:
 - CV y foto de perfil: `files.php?categoria=cv|foto_perfil&single=true` devuelve el registro **más reciente** de esa categoría.
 - Las imágenes son **URLs** (no se suben archivos). Los links de Google Drive (`/file/d/ID/view`) se convierten a `drive.google.com/thumbnail?id=ID&sz=w800` con `urlImagenDirecta()`.
 - Carrusel = `url_imagen` (portada) + `imagenes` (sin repetidas).
-- Migraciones: `database/migrations/NNN_descripcion.sql`, con `IF NOT EXISTS` para poder repetirlas. `001` (imagenes) ya está aplicada en local y en Railway; `002` (formato unificado, v1.4.0) también; `003` (orden de proyectos, v1.5.0) también; `004` (casos técnicos, v1.6.0) se corre antes de desplegar esa versión.
+- Migraciones: `database/migrations/NNN_descripcion.sql`, con `IF NOT EXISTS` para poder repetirlas. `001` (imagenes) ya está aplicada en local y en Railway; `002` (formato unificado, v1.4.0) también; `003` (orden de proyectos, v1.5.0) también; `004` (casos técnicos, v1.6.0) también; `005` (credenciales, v1.7.0) se corre antes de desplegar esa versión.
 - Los proyectos se listan con `ORDER BY orden ASC, id_proyecto DESC`.
 
 ---
@@ -240,6 +246,8 @@ Reglas de datos:
 - Detalle de proyecto: estructura fija definida en `SECCIONES_PROYECTO` (`utils/secciones.js`): Descripción general, Mi contribución, Implementación, Resultados, Galería y referencias. Solo se muestran las secciones con texto.
 - La descripción se guarda en `proyectos.descripcion` como texto plano con encabezados `## Título`; renglones que empiezan con `- ` son viñetas. **Nunca se usa `v-html`** ni se guarda HTML. El admin edita cada sección en su propio campo (`separarSecciones` / `unirSecciones`).
 - Texto sin encabezados (proyectos anteriores) = "Descripción general". Sin `resumen`, la tarjeta usa el primer párrafo.
+- **Credenciales** (v1.7.0): sección "Certificaciones y formación complementaria". Todas viven en `files` con `categoria = 'certificacion'`; se distinguen por `tipo_credencial` y se agrupan y filtran por `area` (orden fijo en `AREAS_CREDENCIAL`, `Portafolio.vue`). Tarjeta: "Tipo · Institución" y "Fecha · Duración"; la etiqueta solo para resultados relevantes (p. ej. "C2 Proficient"); las puntuaciones van solo en el detalle. Fechas con precisión de mes.
+- Tarjetas de proyecto: segundo renglón "Periodo · Estado".
 - **Casos técnicos** (v1.6.0): franja opcional entre Proyectos y Certificaciones, con tarjetas anchas de texto (sin imagen ni ventana de detalle). Si no hay casos o falla la carga, la franja no se muestra. La descripción usa `bloquesDeTexto()` (párrafos y viñetas, sin encabezados).
 
 ---

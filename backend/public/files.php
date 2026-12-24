@@ -48,17 +48,30 @@ function llenarArchivo($fileModel, $data) {
     $fileModel->formato = $data['formato'] ?? 'pdf';
     $fileModel->emisor = textoCorto($data['emisor'] ?? '', 100);
     $fileModel->fecha_emision = !empty($data['fecha_emision']) ? $data['fecha_emision'] : null; // sin fecha se guarda NULL
-    $fileModel->url = $data['url'];
+    $fileModel->url = trim((string)($data['url'] ?? ''));
     $fileModel->url_miniatura = $data['url_miniatura'] ?? '';
     $fileModel->etiqueta = textoCorto($data['etiqueta'] ?? '', 60);
     $fileModel->resumen = trim((string)($data['resumen'] ?? ''));
     $fileModel->duracion = textoCorto($data['duracion'] ?? '', 60);
     $fileModel->evaluacion = textoCorto($data['evaluacion'] ?? '', 100);
     $fileModel->nivel = textoCorto($data['nivel'] ?? '', 60);
+    $fileModel->tipo_credencial = textoCorto($data['tipo_credencial'] ?? '', 40);
+    $fileModel->area = textoCorto($data['area'] ?? '', 60);
+    $fileModel->descripcion = trim((string)($data['descripcion'] ?? ''));
+    $fileModel->fecha_inicio = !empty($data['fecha_inicio']) ? $data['fecha_inicio'] : null;
+    $fileModel->fecha_fin = !empty($data['fecha_fin']) ? $data['fecha_fin'] : null;
+    $fileModel->url_verificacion = trim((string)($data['url_verificacion'] ?? ''));
+}
+
+// El CV y la foto de perfil no sirven sin enlace; una credencial puede publicarse
+// antes de tener su documento digitalizado.
+function faltaUrl($data) {
+    $opcional = in_array($data['categoria'] ?? '', ['certificacion', 'reconocimiento'], true);
+    return empty($data['url']) && !$opcional;
 }
 
 if ($method === 'POST') {
-    if (empty($data['nombre']) || empty($data['categoria']) || empty($data['url'])) {
+    if (empty($data['nombre']) || empty($data['categoria']) || faltaUrl($data)) {
         echo json_encode(["success" => false, "message" => "Nombre, Categoría y URL son requeridos."]);
         exit;
     }
@@ -74,7 +87,7 @@ if ($method === 'POST') {
 }
 
 if ($method === 'PUT') {
-    if (empty($data['id_file']) || empty($data['nombre']) || empty($data['categoria']) || empty($data['url'])) {
+    if (empty($data['id_file']) || empty($data['nombre']) || empty($data['categoria']) || faltaUrl($data)) {
         echo json_encode(["success" => false, "message" => "ID, Nombre, Categoría y URL son requeridos para actualizar."]);
         exit;
     }

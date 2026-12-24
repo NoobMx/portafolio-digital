@@ -257,7 +257,7 @@
                                         </td>
                                         <td><span class="text-muted small">{{ file.emisor || 'N/A' }}</span></td>
                                         <td class="text-end">
-                                            <a :href="file.url" target="_blank" class="btn btn-action-view btn-sm me-2 fw-medium" title="Ver Documento">
+                                            <a v-if="file.url" :href="file.url" target="_blank" class="btn btn-action-view btn-sm me-2 fw-medium" title="Ver Documento">
                                                 <i class="bi bi-eye"></i>
                                             </a>
                                             <button class="btn btn-action-edit btn-sm me-2 fw-medium" @click="editarArchivo(file)">
@@ -624,7 +624,8 @@
 
                             <div class="mb-3">
                                 <label class="form-label fw-bold">URL del Documento Original (Drive / Servidor)</label>
-                                <input type="url" class="form-control" v-model="formArchivo.url" required placeholder="https://drive.google.com/file/d/.../view">
+                                <input type="url" class="form-control" v-model="formArchivo.url" :required="!esCredencial" placeholder="https://drive.google.com/file/d/.../view">
+                                <div v-if="esCredencial" class="form-text">Opcional en credenciales: si aún no tienes el documento digitalizado, el botón "Ver documento original" no se muestra.</div>
                             </div>
 
                             <div class="mb-3">
@@ -633,10 +634,32 @@
                                 <div class="form-text">Si la dejas vacía, la tarjeta muestra un ícono genérico.</div>
                             </div>
 
-                            <template v-if="formArchivo.categoria === 'certificacion' || formArchivo.categoria === 'reconocimiento'">
+                            <template v-if="esCredencial">
                                 <hr class="my-4">
                                 <h6 class="fw-bold mb-1">Tarjeta y detalle</h6>
                                 <p class="text-muted small mb-3">Todo es opcional: en la vista pública solo aparece lo que llenes.</p>
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label fw-bold">Tipo de credencial</label>
+                                        <input type="text" class="form-control" v-model="formArchivo.tipo_credencial" maxlength="40" list="tiposCredencial" placeholder="Ej: Curso">
+                                        <datalist id="tiposCredencial">
+                                            <option value="Acreditación"></option>
+                                            <option value="Certificación"></option>
+                                            <option value="Curso"></option>
+                                            <option value="Constancia"></option>
+                                            <option value="Reconocimiento"></option>
+                                        </datalist>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label fw-bold">Área (filtro)</label>
+                                        <input type="text" class="form-control" v-model="formArchivo.area" maxlength="60" list="areasCredencial" placeholder="Ej: Formación tecnológica">
+                                        <datalist id="areasCredencial">
+                                            <option value="Idiomas"></option>
+                                            <option value="Formación tecnológica"></option>
+                                            <option value="Otras áreas de formación"></option>
+                                        </datalist>
+                                    </div>
+                                </div>
                                 <div class="row">
                                     <div class="col-md-6 mb-3">
                                         <label class="form-label fw-bold">Etiqueta de la tarjeta</label>
@@ -661,6 +684,26 @@
                                     <label class="form-label fw-bold">Resumen</label>
                                     <textarea class="form-control" v-model="formArchivo.resumen" rows="3" maxlength="240" placeholder="Ej: Acreditación de dominio del inglés."></textarea>
                                     <div class="form-text">{{ (formArchivo.resumen || '').length }}/240 · La tarjeta muestra hasta tres renglones.</div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label fw-bold">Descripción para el detalle</label>
+                                    <textarea class="form-control" v-model="formArchivo.descripcion" rows="3" placeholder="Resultado, puntuaciones por sección o contenido del curso."></textarea>
+                                    <div class="form-text">Solo se ve en la ventana de detalle. Si la dejas vacía, se usa el resumen. Para una lista, empieza cada renglón con un guion (- ).</div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label fw-bold">Inicio del periodo cursado</label>
+                                        <input type="date" class="form-control" v-model="formArchivo.fecha_inicio">
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label class="form-label fw-bold">Fin del periodo cursado</label>
+                                        <input type="date" class="form-control" v-model="formArchivo.fecha_fin">
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label fw-bold">URL de verificación</label>
+                                    <input type="url" class="form-control" v-model="formArchivo.url_verificacion" placeholder="https://...">
+                                    <div class="form-text">Página del emisor donde se puede comprobar la credencial.</div>
                                 </div>
                             </template>
 
@@ -723,7 +766,13 @@
         resumen: '',
         duracion: '',
         evaluacion: '',
-        nivel: ''
+        nivel: '',
+        tipo_credencial: '',
+        area: '',
+        descripcion: '',
+        fecha_inicio: '',
+        fecha_fin: '',
+        url_verificacion: ''
     });
 
     export default {
@@ -780,6 +829,12 @@
                 formArchivo: formArchivoVacio(),
                 editandoArchivo: false,
                 modalArchivoInstancia: null
+            }
+        },
+        computed: {
+            // Certificaciones y reconocimientos tienen tarjeta y detalle; CV y foto de perfil no
+            esCredencial() {
+                return ['certificacion', 'reconocimiento'].includes(this.formArchivo.categoria);
             }
         },
         mounted() {

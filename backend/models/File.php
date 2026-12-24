@@ -17,6 +17,12 @@ class File {
     public $duracion;   // "40 horas"
     public $evaluacion; // "76/100"
     public $nivel;      // "C2"
+    public $tipo_credencial;  // "Acreditación", "Curso", "Constancia"
+    public $area;             // grupo del filtro: "Idiomas", "Formación tecnológica"
+    public $descripcion;      // texto del detalle: párrafos y viñetas ("- ")
+    public $fecha_inicio;     // periodo cursado (opcional)
+    public $fecha_fin;
+    public $url_verificacion; // enlace para verificar la credencial (opcional)
 
     public function __construct($db) {
         $this->conn = $db;
@@ -57,11 +63,19 @@ class File {
         $stmt->bindValue(':duracion', $this->duracion);
         $stmt->bindValue(':evaluacion', $this->evaluacion);
         $stmt->bindValue(':nivel', $this->nivel);
+        $stmt->bindValue(':tipo_credencial', $this->tipo_credencial);
+        $stmt->bindValue(':area', $this->area);
+        $stmt->bindValue(':descripcion', $this->descripcion);
+        $stmt->bindValue(':fecha_inicio', $this->fecha_inicio);
+        $stmt->bindValue(':fecha_fin', $this->fecha_fin);
+        $stmt->bindValue(':url_verificacion', $this->url_verificacion);
     }
 
     public function create() {
-        $query = "INSERT INTO files (nombre, categoria, formato, emisor, fecha_emision, url, url_miniatura, etiqueta, resumen, duracion, evaluacion, nivel) 
-                  VALUES (:nombre, :categoria, :formato, :emisor, :fecha_emision, :url, :url_miniatura, :etiqueta, :resumen, :duracion, :evaluacion, :nivel)";
+        $query = "INSERT INTO files (nombre, categoria, formato, emisor, fecha_emision, url, url_miniatura, etiqueta, resumen, duracion, evaluacion, nivel, 
+                                     tipo_credencial, area, descripcion, fecha_inicio, fecha_fin, url_verificacion) 
+                  VALUES (:nombre, :categoria, :formato, :emisor, :fecha_emision, :url, :url_miniatura, :etiqueta, :resumen, :duracion, :evaluacion, :nivel, 
+                          :tipo_credencial, :area, :descripcion, :fecha_inicio, :fecha_fin, :url_verificacion)";
         $stmt = $this->conn->prepare($query);
         $this->enlazarCampos($stmt);
 
@@ -72,7 +86,9 @@ class File {
         $query = "UPDATE files 
                   SET nombre = :nombre, categoria = :categoria, formato = :formato, 
                       emisor = :emisor, fecha_emision = :fecha_emision, url = :url, url_miniatura = :url_miniatura, 
-                      etiqueta = :etiqueta, resumen = :resumen, duracion = :duracion, evaluacion = :evaluacion, nivel = :nivel 
+                      etiqueta = :etiqueta, resumen = :resumen, duracion = :duracion, evaluacion = :evaluacion, nivel = :nivel, 
+                      tipo_credencial = :tipo_credencial, area = :area, descripcion = :descripcion, 
+                      fecha_inicio = :fecha_inicio, fecha_fin = :fecha_fin, url_verificacion = :url_verificacion 
                   WHERE id_file = :id_file";
         $stmt = $this->conn->prepare($query);
         $this->enlazarCampos($stmt);
