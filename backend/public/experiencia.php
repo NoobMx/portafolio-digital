@@ -37,7 +37,56 @@ if ($method === 'GET') {
     exit;
 }
 
-$data = json_decode(file_get_contents("php://input"), true);
+$data = json_decode(file_get_contents("php://input"), true) ?? [];
+
+// El admin manda editar/eliminar como POST con "_method" (PUT o DELETE)
+if ($method === 'POST' && !empty($data['_method'])) {
+    $method = strtoupper($data['_method']);
+}
+
+// Llena el modelo con los datos del formulario (crear y actualizar)
+function llenarExperiencia($experiencia, $data) {
+    $experiencia->tipo = $data['tipo'] ?? 'experiencia';
+    $experiencia->titulo = $data['titulo'];
+    $experiencia->institucion_empresa = $data['institucion_empresa'];
+    $experiencia->fecha_inicio = $data['fecha_inicio'];
+    $experiencia->fecha_fin = !empty($data['fecha_fin']) ? $data['fecha_fin'] : null;
+    $experiencia->descripcion = $data['descripcion'] ?? '';
+    $experiencia->actual = !empty($data['actual']);
+    $experiencia->orden = isset($data['orden']) ? (int)$data['orden'] : 0;
+}
+
+if ($method === 'PUT') {
+    if (empty($data['id_experiencia']) || empty($data['titulo']) || empty($data['institucion_empresa'])) {
+        echo json_encode(["success" => false, "message" => "ID, Título y Empresa/Institución son requeridos para actualizar."]);
+        exit;
+    }
+    $experiencia->id_experiencia = (int)$data['id_experiencia'];
+    llenarExperiencia($experiencia, $data);
+
+    if ($experiencia->update()) {
+        echo json_encode(["success" => true, "message" => "Registro actualizado exitosamente."]);
+    } else {
+        echo json_encode(["success" => false, "message" => "Error al actualizar."]);
+    }
+    exit;
+}
+
+if ($method === 'DELETE') {
+    $id = $data['id_experiencia'] ?? ($_GET['id'] ?? null);
+    if (!$id) {
+        echo json_encode(["success" => false, "message" => "ID no proporcionado."]);
+        exit;
+    }
+    $experiencia->id_experiencia = (int)$id;
+
+    if ($experiencia->delete()) {
+        echo json_encode(["success" => true, "message" => "Registro eliminado correctamente."]);
+    } else {
+        echo json_encode(["success" => false, "message" => "No se pudo eliminar el registro."]);
+    }
+    exit;
+}
 
 if ($method === 'POST') {
     if (empty($data['titulo']) || empty($data['institucion_empresa'])) {
@@ -45,16 +94,7 @@ if ($method === 'POST') {
         exit;
     }
     
-    $experiencia->tipo = $data['tipo'] ?? 'experiencia';
-    $experiencia->titulo = $data['titulo'];
-    $experiencia->institucion_empresa = $data['institucion_empresa'];
-    $experiencia->fecha_inicio = $data['fecha_inicio'];
-    $experiencia->fecha_fin = !empty($data['fecha_fin']) ? $data['fecha_fin'] : null;
-    $experiencia->descripcion = $data['descripcion'] ?? '';
-    $experiencia->actual = isset($data['actual']) ? (bool)$data['actual'] : false;
-    
-    // Capturamos el nuevo campo
-    $experiencia->orden = isset($data['orden']) ? (int)$data['orden'] : 0;
+    llenarExperiencia($experiencia, $data);
 
     if ($experiencia->create()) {
         echo json_encode(["success" => true, "message" => "Registro guardado exitosamente."]);

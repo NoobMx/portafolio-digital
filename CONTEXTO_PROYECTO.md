@@ -2,7 +2,7 @@
 
 > Documento de contexto para trabajar el proyecto con Claude (Proyecto de Claude) y para el repositorio.
 > Mantener actualizado junto con `CHANGELOG.md`.
-> Última actualización: 2026-12-16 · Versión actual: **v1.3.0**
+> Última actualización: 2026-12-24 · Versión actual: **v1.3.1**
 
 ---
 
@@ -117,7 +117,7 @@ Sin router: cada archivo de `public/` es un endpoint. Respuestas JSON `{ success
 |---|---|---|
 | `auth.php` | POST | `{user, password}` → valida con `password_verify` |
 | `proyectos.php` | GET, POST, PUT, DELETE (`?id=`) | CRUD de proyectos + galería `imagenes` |
-| `experiencia.php` | GET (`?id=` opcional), POST | Listar y crear |
+| `experiencia.php` | GET (`?id=` opcional), POST; PUT y DELETE vía POST con `_method` | CRUD de trayectoria |
 | `files.php` | GET (`?categoria=`, `&single=true`), POST, PUT, DELETE (`?id=`) | CRUD de archivos |
 | `index.php` | GET | Prueba de conexión |
 
@@ -211,7 +211,6 @@ Reglas de datos:
 | # | Prioridad | Tema |
 |---|---|---|
 | 1 | Alta | **API sin autenticación**: POST/PUT/DELETE abiertos en producción. Agregar token o sesión. |
-| 2 | Alta | **Experiencia**: `experiencia.php` solo crea. Editar desde el admin probablemente duplica y eliminar falla. Agregar PUT y DELETE y ajustar `Home.vue`. (Sin verificar) |
 | 3 | Media | La contraseña local ya salió del código (v1.2.1), pero **sigue en el historial de Git** → cambiarla en la PC original y/o hacer privado el repo. |
 | 4 | Media | URL de la API repetida en 3 componentes → `import.meta.env.VITE_API_URL`. |
 | 5 | Baja | Limpiar archivos `_old`, `conexion_local.php` y tabla `certificaciones`. |

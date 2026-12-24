@@ -8,9 +8,18 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 
 ### Pendiente
 - Autenticación en la API (POST/PUT/DELETE abiertos).
-- PUT y DELETE en `experiencia.php` (editar/eliminar experiencia no funciona como se espera).
 - Mover la URL de la API a `VITE_API_URL`.
 - Limpieza de archivos `_old`, `conexion_local.php` y tabla `certificaciones`.
+
+---
+
+## [1.3.1] — 2026-12-24
+
+### Corregido
+- Experiencia: editar un registro desde el admin creaba un **duplicado** y eliminar fallaba. `experiencia.php` ahora atiende `_method: PUT` y `_method: DELETE` (como los manda `Home.vue`) usando `update()` y `delete()` del modelo, que ya existían.
+
+### Archivos
+- `backend/public/experiencia.php`
 
 ---
 
