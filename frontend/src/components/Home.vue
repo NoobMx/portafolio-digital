@@ -1205,11 +1205,6 @@
             },
 
             // CERRAR SESIÓN
-            /*
-            logout() {
-                localStorage.removeItem('usuario');
-                this.$router.push('/');
-            }*/
             logout() {
                 cerrarSesion();
                 this.$router.push('/');

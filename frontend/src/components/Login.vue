@@ -92,7 +92,6 @@ export default {
                     headers: { 'Content-Type': 'application/json' }
                 });
                 if (response.data.success) {
-                    //!localStorage.setItem('usuario', JSON.stringify(response.data.user));
                     guardarSesion(response.data.token, response.data.user);
                     this.$router.push('/admin');
                 } else {

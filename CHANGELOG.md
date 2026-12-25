@@ -9,7 +9,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 ### Pendiente
 - Límite de intentos en el login (`auth.php` acepta intentos ilimitados).
 - Mover la URL de la API a `VITE_API_URL`.
-- Limpieza de archivos `_old`, `conexion_local.php` y tabla `certificaciones`.
+- Borrar la tabla `certificaciones` de las BDs locales antiguas.
+
+### Eliminado
+- Archivos sobrantes `backend/models/File_old.php`, `frontend/src/components/Home_old.vue` y `Portafolio_old.vue`, y el código anterior que había quedado comentado en `router.js`, `Home.vue` y `Login.vue`.
 
 ---
 

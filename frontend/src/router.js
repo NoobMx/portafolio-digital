@@ -28,14 +28,6 @@ const router = createRouter({
     routes
 })
 
-/*router.beforeEach((to, from) => {
-  const isAuthenticated = localStorage.getItem('usuario');
-  
-  if (to.meta.requiresAuth && !isAuthenticated) {
-    return '/';
-  }
-  return true;
-});*/
 router.beforeEach((to, from) => {
     if (to.meta.requiresAuth && !haySesion()) {
         cerrarSesion();   // limpia un token vencido

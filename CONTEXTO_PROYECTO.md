@@ -118,7 +118,7 @@ database/
 └── respaldo_*.sql               # respaldos locales (ignorados por Git)
 ```
 
-Sobrantes por limpiar: `Home_old.vue`, `Portafolio_old.vue`, `models/File_old.php`, `config/conexion_local.php` (si sigue), tabla `certificaciones`.
+Sobrantes por limpiar: tabla `certificaciones` (solo en BDs locales antiguas). Los archivos `_old` se borraron después de la v1.9.0.
 
 ---
 
@@ -324,7 +324,7 @@ Reglas de datos:
 | 1 | Media | Autenticación resuelta en la v1.9.0 (JWT). Queda: `auth.php` acepta intentos de login ilimitados, y un token no se puede revocar antes de sus 8 horas (salvo cambiando `JWT_SECRET`, que cierra todas las sesiones). |
 | 3 | Media | La contraseña local ya salió del código (v1.2.1), pero **sigue en el historial de Git** → cambiarla en la PC original y/o hacer privado el repo. |
 | 4 | Media | URL de la API repetida en 3 componentes → `import.meta.env.VITE_API_URL`. |
-| 5 | Baja | Limpiar archivos `_old`, `conexion_local.php` y tabla `certificaciones`. |
+| 5 | Baja | Borrar la tabla `certificaciones` de las BDs locales antiguas. |
 | 7 | Media | Respaldo de Railway hecho (2026-12-16). Pendiente evaluar migración (Vercel/Netlify + Neon/Supabase). |
 | 8 | Media | `npm install` reporta 8 vulnerabilidades (7 high, 1 critical). Revisar con `npm audit`; **no** usar `--force`. |
 ---
