@@ -10,6 +10,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 }
 
 require_once __DIR__ . '/../config/conexion.php';
+require_once __DIR__ . '/../config/auth.php';
 require_once __DIR__ . '/../models/Experiencia.php';
 
 $database = new DataBase();
@@ -37,6 +38,7 @@ if ($method === 'GET') {
     exit;
 }
 
+requerirAuth();
 $data = json_decode(file_get_contents("php://input"), true) ?? [];
 
 // El admin manda editar/eliminar como POST con "_method" (PUT o DELETE)

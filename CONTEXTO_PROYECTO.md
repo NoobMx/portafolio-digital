@@ -2,7 +2,7 @@
 
 > Documento de contexto para trabajar el proyecto con Claude (Proyecto de Claude) y para el repositorio.
 > Mantener actualizado junto con `CHANGELOG.md`.
-> Última actualización: 2026-12-24 · Versión actual: **v1.8.0**
+> Última actualización: 2026-12-24 · Versión actual: **v1.9.0**
 
 ---
 
@@ -41,7 +41,8 @@ npm run dev   # abrir en http://localhost:5173 (no 127.0.0.1)
 
 - El frontend elige la API solo: en `localhost` usa `http://localhost:9000/`, en otro dominio usa Railway (`basePath` en cada componente).
 - El backend usa las variables de Railway (`PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSWORD`). Si no existen, lee `backend/config/local.php`.
-- `local.php` es la configuración **de cada PC** (contiene la contraseña local) y Git lo ignora. Plantilla: `local.example.php`.
+- `local.php` es la configuración **de cada PC** (contiene la contraseña local y `jwt_secret`) y Git lo ignora. Plantilla: `local.example.php`.
+- La clave que firma los tokens es `JWT_SECRET` en Railway y `jwt_secret` en `local.php` (32 caracteres o más, distinta en cada entorno). Generarla: `php -r "echo bin2hex(random_bytes(32));"`.
 - BD local: `personal_projectV2`.
 
 **Preparar una PC nueva:**
@@ -87,6 +88,7 @@ portafolio-digital/
 ├── backend/
 │   ├── composer.json            # php ^8.2, ext-pdo_pgsql
 │   ├── config/
+│   │   ├── auth.php             # JWT: crearToken(), validarToken(), requerirAuth()
 │   │   ├── conexion.php         # clase DataBase -> getConnection() (con reintentos)
 │   │   ├── entrada.php          # funciones compartidas del seguimiento laboral (cabeceras, limpieza de datos)
 │   │   ├── local.example.php    # plantilla de configuración local
@@ -99,6 +101,7 @@ portafolio-digital/
 └── frontend/
     └── src/
         ├── main.js  App.vue  router.js  style.css
+        ├── sesion.js            # token del login: guardarlo, mandarlo con axios, volver al login en un 401
         ├── utils/secciones.js   # texto estructurado de proyectos ("## Título", párrafos, viñetas)
         └── components/
             ├── EstadoCarga.vue        # estados cargando / vacío / error (reutilizable)
@@ -115,7 +118,7 @@ database/
 └── respaldo_*.sql               # respaldos locales (ignorados por Git)
 ```
 
-Sobrantes por limpiar: `Home_old.vue`, `Portafolio_old.vue`, `models/File_old.php`, `public/files_old.php`, `config/conexion_local.php` (si sigue), tabla `certificaciones`.
+Sobrantes por limpiar: `Home_old.vue`, `Portafolio_old.vue`, `models/File_old.php`, `config/conexion_local.php` (si sigue), tabla `certificaciones`.
 
 ---
 
@@ -123,9 +126,11 @@ Sobrantes por limpiar: `Home_old.vue`, `Portafolio_old.vue`, `models/File_old.ph
 
 Sin router: cada archivo de `public/` es un endpoint. Respuestas JSON `{ success, data }` o `{ success, message }`. CORS `*`.
 
+**Autenticación (v1.9.0):** `auth.php` entrega un JWT (HS256, 8 horas). Los endpoints privados llaman a `requerirAuth()` (`config/auth.php`), que lee `Authorization: Bearer <token>` y responde **401** si falta, fue alterado o venció. En los endpoints de contenido público el GET queda abierto y `requerirAuth()` va después del bloque GET; en los marcados **Privado** va al inicio. Siempre después del bloque `OPTIONS`.
+
 | Endpoint | Métodos | Uso |
 |---|---|---|
-| `auth.php` | POST | `{user, password}` → valida con `password_verify` |
+| `auth.php` | POST | `{user, password}` → valida con `password_verify` y devuelve `token` y `user` |
 | `proyectos.php` | GET, POST, PUT, DELETE (`?id=`) | CRUD de proyectos: `categoria`, `periodo`, `estado`, `resumen`, `descripcion` por secciones y galería `imagenes` |
 | `experiencia.php` | GET (`?id=` opcional), POST; PUT y DELETE vía POST con `_method` | CRUD de trayectoria |
 | `files.php` | GET (`?categoria=`, `&single=true`), POST, PUT, DELETE (`?id=`) | CRUD de archivos; en credenciales también `etiqueta`, `resumen`, `duracion`, `evaluacion`, `nivel`, `tipo_credencial`, `area`, `descripcion`, `fecha_inicio`, `fecha_fin`, `url_verificacion`. `url` es opcional en certificaciones y reconocimientos |
@@ -269,9 +274,9 @@ Reglas de datos:
 ## 6. Flujos
 
 1. **Visitante:** `Portafolio.vue` hace 6 GET al cargar (proyectos, CV, experiencia, certificaciones, casos técnicos, foto de perfil).
-2. **Login:** `Login.vue` → POST `auth.php` → guarda `{id, nickname, name}` en `localStorage` → `/admin`.
+2. **Login:** `Login.vue` → POST `auth.php` → `guardarSesion()` guarda el token y `{id, nickname, name}` en `localStorage` → `/admin`.
 3. **Admin:** `Home.vue` con pestañas Proyectos / Experiencia / Archivos / Casos técnicos / Seguimiento laboral (esta última en `SeguimientoLaboral.vue`, que carga sus datos al abrirse).
-4. **Protección de `/admin`:** solo revisa `localStorage` (no hay token ni sesión en servidor).
+4. **Protección de `/admin`:** el router revisa con `haySesion()` que exista un token sin vencer (solo para decidir la pantalla). Quien valida de verdad es el servidor: cada petición lleva el token y, si responde 401, `sesion.js` borra la sesión y manda a `/login`.
 
 ---
 
@@ -316,7 +321,7 @@ Reglas de datos:
 
 | # | Prioridad | Tema |
 |---|---|---|
-| 1 | **Urgente** | **API sin autenticación**: POST/PUT/DELETE abiertos en producción. Desde la v1.8.0 también importan los GET: `empresas.php`, `oportunidades.php` y `eventos.php` devuelven datos privados (salarios, contactos, notas). No cargar datos reales del seguimiento en producción hasta resolverlo. Lo implementa Roberto. |
+| 1 | Media | Autenticación resuelta en la v1.9.0 (JWT). Queda: `auth.php` acepta intentos de login ilimitados, y un token no se puede revocar antes de sus 8 horas (salvo cambiando `JWT_SECRET`, que cierra todas las sesiones). |
 | 3 | Media | La contraseña local ya salió del código (v1.2.1), pero **sigue en el historial de Git** → cambiarla en la PC original y/o hacer privado el repo. |
 | 4 | Media | URL de la API repetida en 3 componentes → `import.meta.env.VITE_API_URL`. |
 | 5 | Baja | Limpiar archivos `_old`, `conexion_local.php` y tabla `certificaciones`. |

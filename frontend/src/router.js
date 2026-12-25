@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import Portafolio from './components/Portafolio.vue'
 import Login from './components/Login.vue'
 import Home from './components/Home.vue'
+import { haySesion, cerrarSesion } from './sesion'
 
 const routes = [
     {
@@ -27,13 +28,20 @@ const router = createRouter({
     routes
 })
 
-router.beforeEach((to, from) => {
+/*router.beforeEach((to, from) => {
   const isAuthenticated = localStorage.getItem('usuario');
   
   if (to.meta.requiresAuth && !isAuthenticated) {
-    return '/'; // Retornas la ruta a la que quieres redirigir
+    return '/';
   }
-  return true; // Retornas true para dejar pasar
+  return true;
+});*/
+router.beforeEach((to, from) => {
+    if (to.meta.requiresAuth && !haySesion()) {
+        cerrarSesion();   // limpia un token vencido
+        return '/login';
+    }
+    return true;
 });
 
 export default router

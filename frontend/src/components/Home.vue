@@ -741,6 +741,7 @@
     import EstadoCarga from './EstadoCarga.vue';
     import SeguimientoLaboral from './SeguimientoLaboral.vue';
     import { SECCIONES_PROYECTO, separarSecciones, unirSecciones } from '../utils/secciones.js';
+    import { cerrarSesion } from '../sesion';
 
     const formProyectoVacio = () => ({
         id_proyecto: null,
@@ -1204,8 +1205,13 @@
             },
 
             // CERRAR SESIÓN
+            /*
             logout() {
                 localStorage.removeItem('usuario');
+                this.$router.push('/');
+            }*/
+            logout() {
+                cerrarSesion();
                 this.$router.push('/');
             }
         }

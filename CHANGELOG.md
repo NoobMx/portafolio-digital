@@ -7,9 +7,34 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 ## [Sin publicar]
 
 ### Pendiente
-- Autenticación en la API (POST/PUT/DELETE abiertos). **Urgente desde la v1.8.0:** los GET de `empresas.php`, `oportunidades.php` y `eventos.php` devuelven datos privados.
+- Límite de intentos en el login (`auth.php` acepta intentos ilimitados).
 - Mover la URL de la API a `VITE_API_URL`.
 - Limpieza de archivos `_old`, `conexion_local.php` y tabla `certificaciones`.
+
+---
+
+## [1.9.0] — 2026-12-24
+
+### Agregado
+- **Autenticación de la API con JWT** (HS256, sin librerías). El login entrega un token con vigencia de 8 horas y el servidor lo exige en cada petición privada; antes el login solo se revisaba en el navegador.
+- `backend/config/auth.php`: `crearToken()`, `validarToken()` y `requerirAuth()`, que responde 401 si el token falta, fue alterado o ya venció. Solo acepta el algoritmo HS256.
+- `frontend/src/sesion.js`: guarda el token, lo manda en la cabecera `Authorization: Bearer` de todas las peticiones de axios y regresa al login cuando el servidor responde 401.
+
+### Cambiado
+- **Seguimiento laboral** (`empresas.php`, `oportunidades.php`, `eventos.php`): todo exige sesión, también la lectura.
+- **Contenido público** (`proyectos.php`, `files.php`, `casos.php`, `experiencia.php`): la lectura sigue abierta; crear, editar y eliminar exigen sesión.
+- Entrar a `/admin` sin sesión, o con el token vencido, lleva a `/login` (antes a la página pública).
+
+### Eliminado
+- `backend/public/files_old.php`: era un endpoint antiguo que seguía expuesto (salió en el commit de la v1.8.0).
+
+### Despliegue
+- Variable `JWT_SECRET` en Railway (32 caracteres o más), **antes** de subir el backend. En local, `'jwt_secret'` en `backend/config/local.php`. Sin la clave, el login responde 500.
+- Al desplegar hay que iniciar sesión de nuevo: las sesiones anteriores no tienen token.
+
+### Archivos
+- Nuevos: `backend/config/auth.php`, `frontend/src/sesion.js`
+- Modificados: `backend/controllers/AuthController.php`, `backend/config/local.example.php`, `backend/public/proyectos.php`, `files.php`, `casos.php`, `experiencia.php`, `empresas.php`, `oportunidades.php`, `eventos.php`, `frontend/src/main.js`, `router.js`, `components/Login.vue`, `components/Home.vue`
 
 ---
 

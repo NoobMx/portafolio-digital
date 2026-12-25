@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../config/conexion.php';
 require_once __DIR__ . '/../models/Usuario.php';
+require_once __DIR__ . '/../config/auth.php';
 
 class AuthController {
     private $db;
@@ -20,10 +21,11 @@ class AuthController {
         $this->user->nickname = $data['user'] ?? '';
         $usuario = $this->user->read();
 
-        if ($usuario && password_verify($data['password'], $usuario['psw'])) {
+        if ($usuario && password_verify($data['password'] ?? '', $usuario['psw'])) {
             return [
                 "success" => true,
                 "message" => "Login exitoso",
+                "token" => crearToken($usuario['id_usuario'], $usuario['nickname']),
                 "user" => [
                     "id" => $usuario['id_usuario'],
                     "nickname" => $usuario['nickname'],

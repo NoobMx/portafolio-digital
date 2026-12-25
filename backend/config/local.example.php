@@ -7,4 +7,5 @@ return [
     'db_name'  => 'personal_projectV2',
     'username' => 'postgres',
     'password' => 'TU_PASSWORD_DE_POSTGRES',
+    'jwt_secret' => ''
 ];

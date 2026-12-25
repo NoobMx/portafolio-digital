@@ -3,6 +3,8 @@
 // PENDIENTE: este endpoint debe exigir autenticación antes de guardar datos reales en producción.
 require_once __DIR__ . '/../config/entrada.php';
 cabecerasApi();
+require_once __DIR__ . '/../config/auth.php';
+requerirAuth();
 
 require_once __DIR__ . '/../config/conexion.php';
 require_once __DIR__ . '/../models/Oportunidad.php';
