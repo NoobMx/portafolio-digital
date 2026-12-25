@@ -20,7 +20,6 @@ class AuthController {
         $this->user->nickname = $data['user'] ?? '';
         $usuario = $this->user->read();
 
-        // Verificamos si el usuario existe y si la contraseña (12345) coincide con el Hash de la BD
         if ($usuario && password_verify($data['password'], $usuario['psw'])) {
             return [
                 "success" => true,

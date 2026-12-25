@@ -1,6 +1,6 @@
 <template>
     <div class="admin-panel">
-        <nav class="navbar navbar-expand-lg navbar-dark bg-dark main-navbar shadow-sm">
+        <nav class="navbar navbar-expand-xl navbar-dark bg-dark main-navbar shadow-sm">
             <div class="container-fluid">
                 <a class="navbar-brand fw-bold" href="#">Panel de Administración</a>
                 
@@ -12,7 +12,7 @@
                     <ul class="navbar-nav me-auto mb-2 mb-lg-0">
                         <li class="nav-item">
                             <button 
-                                class="nav-link btn btn-link fw-semibold px-3 border-0" 
+                                class="nav-link btn btn-link fw-semibold px-3 border-0 text-nowrap" 
                                 :class="{ 'active text-primary fw-bold': vistaActiva === 'proyectos' }"
                                 @click="vistaActiva = 'proyectos'"
                             >
@@ -21,7 +21,7 @@
                         </li>
                         <li class="nav-item">
                             <button 
-                                class="nav-link btn btn-link fw-semibold px-3 border-0" 
+                                class="nav-link btn btn-link fw-semibold px-3 border-0 text-nowrap" 
                                 :class="{ 'active text-primary fw-bold': vistaActiva === 'experiencia' }"
                                 @click="vistaActiva = 'experiencia'"
                             >
@@ -30,7 +30,7 @@
                         </li>
                         <li class="nav-item">
                             <button 
-                                class="nav-link btn btn-link fw-semibold px-3 border-0" 
+                                class="nav-link btn btn-link fw-semibold px-3 border-0 text-nowrap" 
                                 :class="{ 'active text-primary fw-bold': vistaActiva === 'archivos' }"
                                 @click="vistaActiva = 'archivos'"
                             >
@@ -39,16 +39,25 @@
                         </li>
                         <li class="nav-item">
                             <button 
-                                class="nav-link btn btn-link fw-semibold px-3 border-0" 
+                                class="nav-link btn btn-link fw-semibold px-3 border-0 text-nowrap" 
                                 :class="{ 'active text-primary fw-bold': vistaActiva === 'casos' }"
                                 @click="vistaActiva = 'casos'"
                             >
                                 <i class="bi bi-tools me-1"></i> Casos técnicos
                             </button>
                         </li>
+                        <li class="nav-item">
+                            <button 
+                                class="nav-link btn btn-link fw-semibold px-3 border-0 text-nowrap" 
+                                :class="{ 'active text-primary fw-bold': vistaActiva === 'seguimiento' }"
+                                @click="vistaActiva = 'seguimiento'"
+                            >
+                                <i class="bi bi-kanban-fill me-1"></i> Seguimiento laboral
+                            </button>
+                        </li>
                     </ul>
                     
-                    <button class="btn btn-outline-danger btn-sm" @click="logout()">
+                    <button class="btn btn-outline-danger btn-sm text-nowrap" @click="logout()">
                         <i class="bi bi-box-arrow-right"></i> Cerrar Sesión
                     </button>
                 </div>
@@ -355,6 +364,9 @@
                     </div>
                 </div>
             </div>
+
+            <!-- PESTAÑA 5: SEGUIMIENTO LABORAL (módulo privado; vive en su propio componente) -->
+            <SeguimientoLaboral v-if="vistaActiva === 'seguimiento'" :base-path="basePath" class="animate__animated animate__fadeIn" />
         </div>
 
         <!-- CASOS TÉCNICOS MODAL -->
@@ -727,6 +739,7 @@
     import Swal from 'sweetalert2';
     import * as bootstrap from 'bootstrap';
     import EstadoCarga from './EstadoCarga.vue';
+    import SeguimientoLaboral from './SeguimientoLaboral.vue';
     import { SECCIONES_PROYECTO, separarSecciones, unirSecciones } from '../utils/secciones.js';
 
     const formProyectoVacio = () => ({
@@ -777,7 +790,7 @@
 
     export default {
         name: 'AppHome',
-        components: { EstadoCarga },
+        components: { EstadoCarga, SeguimientoLaboral },
         data() {
             return {
                 vistaActiva: 'proyectos',

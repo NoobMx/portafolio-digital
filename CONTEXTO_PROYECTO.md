@@ -2,16 +2,16 @@
 
 > Documento de contexto para trabajar el proyecto con Claude (Proyecto de Claude) y para el repositorio.
 > Mantener actualizado junto con `CHANGELOG.md`.
-> Última actualización: 2026-12-24 · Versión actual: **v1.7.0**
+> Última actualización: 2026-12-24 · Versión actual: **v1.8.0**
 
 ---
 
 ## 1. Qué es
 
-Portafolio profesional en línea de **Roberto Alexis Mejía Osorio** (Desarrollador Full-Stack).
+Portafolio profesional en línea de **Roberto Alexis Mejía Osorio** (Ingeniero en Software · Backend e Integración de Sistemas).
 
 - **Página pública:** presenta perfil, habilidades, trayectoria, proyectos (con carrusel), casos técnicos, certificaciones y CV.
-- **Panel de administración (con login):** permite mantener todo el contenido sin tocar código.
+- **Panel de administración (con login):** permite mantener todo el contenido sin tocar código. Incluye un módulo privado de **seguimiento laboral** (empresas, oportunidades y bitácora) que no se muestra en la página pública.
 - **Objetivo:** conseguir oportunidades laborales o clientes y, al mismo tiempo, demostrar habilidades full-stack con un proyecto real desplegado en la nube.
 
 ---
@@ -88,12 +88,14 @@ portafolio-digital/
 │   ├── composer.json            # php ^8.2, ext-pdo_pgsql
 │   ├── config/
 │   │   ├── conexion.php         # clase DataBase -> getConnection() (con reintentos)
+│   │   ├── entrada.php          # funciones compartidas del seguimiento laboral (cabeceras, limpieza de datos)
 │   │   ├── local.example.php    # plantilla de configuración local
 │   │   └── local.php            # config de ESTA PC (ignorado por Git)
 │   ├── controllers/AuthController.php
-│   ├── models/                  # Proyecto, Experiencia, File, Caso, Usuario
+│   ├── models/                  # Proyecto, Experiencia, File, Caso, Usuario, Empresa, Oportunidad, Evento
 │   └── public/                  # endpoints (único folder expuesto)
 │       ├── auth.php  proyectos.php  experiencia.php  files.php  casos.php  index.php
+│       └── empresas.php  oportunidades.php  eventos.php   # seguimiento laboral (privado)
 └── frontend/
     └── src/
         ├── main.js  App.vue  router.js  style.css
@@ -106,7 +108,8 @@ portafolio-digital/
             ├── CarruselImagenes.vue   # carrusel de la galería
             ├── Portafolio.vue   # vista pública  (ruta /)
             ├── Login.vue        # login          (ruta /login)
-            └── Home.vue         # admin          (ruta /admin, 4 pestañas)
+            ├── Home.vue         # admin          (ruta /admin, 5 pestañas)
+            └── SeguimientoLaboral.vue  # pestaña "Seguimiento laboral" del admin (recibe `basePath`)
 database/
 ├── migrations/                  # SQL numerados (sí se suben a Git)
 └── respaldo_*.sql               # respaldos locales (ignorados por Git)
@@ -127,13 +130,16 @@ Sin router: cada archivo de `public/` es un endpoint. Respuestas JSON `{ success
 | `experiencia.php` | GET (`?id=` opcional), POST; PUT y DELETE vía POST con `_method` | CRUD de trayectoria |
 | `files.php` | GET (`?categoria=`, `&single=true`), POST, PUT, DELETE (`?id=`) | CRUD de archivos; en credenciales también `etiqueta`, `resumen`, `duracion`, `evaluacion`, `nivel`, `tipo_credencial`, `area`, `descripcion`, `fecha_inicio`, `fecha_fin`, `url_verificacion`. `url` es opcional en certificaciones y reconocimientos |
 | `casos.php` | GET, POST, PUT, DELETE (`?id=`) | CRUD de casos técnicos |
+| `empresas.php` | GET, POST, PUT, DELETE (`?id=`) | **Privado.** Empresas objetivo. El GET agrega `total_oportunidades` y `estado_reciente` |
+| `oportunidades.php` | GET, POST, PUT, DELETE (`?id=`) | **Privado.** Oportunidades. El GET agrega `empresa`, `clasificacion`, `total_eventos`, `total_entrevistas` y `siguiente_accion` |
+| `eventos.php` | GET (`?id_oportunidad=`), POST, DELETE (`?id=`) | **Privado.** Bitácora. El POST acepta además `estado` y `proximo_seguimiento` para actualizar la oportunidad en la misma operación |
 | `index.php` | GET | Prueba de conexión |
 
 ---
 
 ## 5. Base de datos (esquema vigente)
 
-Sin llaves foráneas; tablas independientes.
+Sin llaves foráneas; tablas independientes. La excepción son las tres del seguimiento laboral (v1.8.0), enlazadas con `ON DELETE CASCADE`.
 
 ```sql
 CREATE TABLE usuarios (
@@ -202,6 +208,51 @@ CREATE TABLE casos_tecnicos (                    -- (v1.6.0)
     orden       INTEGER NOT NULL DEFAULT 0       -- 1 = primero
 );
 
+-- Seguimiento laboral (v1.8.0). Módulo privado del admin.
+CREATE TABLE empresas (
+    id_empresa        SERIAL PRIMARY KEY,
+    nombre            VARCHAR(150) NOT NULL,
+    sitio_web         VARCHAR(255),
+    sector            VARCHAR(100),
+    ubicacion         VARCHAR(120),
+    clasificacion     CHAR(1) NOT NULL DEFAULT 'B',  -- prioridad: A | B | C (con CHECK)
+    canal_contacto    VARCHAR(80),
+    contacto_nombre   VARCHAR(120),                  -- un contacto por empresa
+    contacto_puesto   VARCHAR(120),
+    contacto_email    VARCHAR(150),
+    contacto_telefono VARCHAR(40),
+    notas             TEXT,
+    creado_en         TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE oportunidades (
+    id_oportunidad      SERIAL PRIMARY KEY,
+    id_empresa          INTEGER NOT NULL REFERENCES empresas(id_empresa) ON DELETE CASCADE,
+    puesto              VARCHAR(150) NOT NULL,
+    descripcion         TEXT,
+    url_vacante         TEXT,
+    salario_min         NUMERIC(10,2),               -- mensual, MXN
+    salario_max         NUMERIC(10,2),
+    salario_tipo        VARCHAR(10),                 -- bruto | neto | NULL
+    modalidad           VARCHAR(20),                 -- Presencial | Híbrido | Remoto
+    ubicacion           VARCHAR(120),
+    fuente              VARCHAR(80),
+    estado              VARCHAR(30) NOT NULL DEFAULT 'Identificada',
+    fecha_postulacion   DATE,
+    proximo_seguimiento DATE,
+    creado_en           TIMESTAMP NOT NULL DEFAULT NOW(),
+    actualizado_en      TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE seguimiento_eventos (
+    id_evento        SERIAL PRIMARY KEY,
+    id_oportunidad   INTEGER NOT NULL REFERENCES oportunidades(id_oportunidad) ON DELETE CASCADE,
+    fecha            DATE NOT NULL DEFAULT CURRENT_DATE,
+    tipo             VARCHAR(30) NOT NULL,           -- Correo | Llamada | Mensaje | Entrevista | Prueba técnica | Respuesta | Nota
+    descripcion      TEXT,
+    siguiente_accion TEXT
+);
+
 -- Legado: existe solo en BDs locales antiguas, NO en producción (las certificaciones viven en files). Candidata a eliminar.
 CREATE TABLE certificaciones ( ... );
 ```
@@ -210,7 +261,7 @@ Reglas de datos:
 - CV y foto de perfil: `files.php?categoria=cv|foto_perfil&single=true` devuelve el registro **más reciente** de esa categoría.
 - Las imágenes son **URLs** (no se suben archivos). Los links de Google Drive (`/file/d/ID/view`) se convierten a `drive.google.com/thumbnail?id=ID&sz=w800` con `urlImagenDirecta()`.
 - Carrusel = `url_imagen` (portada) + `imagenes` (sin repetidas).
-- Migraciones: `database/migrations/NNN_descripcion.sql`, con `IF NOT EXISTS` para poder repetirlas. `001` (imagenes) ya está aplicada en local y en Railway; `002` (formato unificado, v1.4.0) también; `003` (orden de proyectos, v1.5.0) también; `004` (casos técnicos, v1.6.0) también; `005` (credenciales, v1.7.0) se corre antes de desplegar esa versión.
+- Migraciones: `database/migrations/NNN_descripcion.sql`, con `IF NOT EXISTS` para poder repetirlas. `001` (imagenes) ya está aplicada en local y en Railway; `002` (formato unificado, v1.4.0) también; `003` (orden de proyectos, v1.5.0) también; `004` (casos técnicos, v1.6.0) también; `005` (credenciales, v1.7.0) también; `006` (seguimiento laboral, v1.8.0) se corre antes de desplegar esa versión.
 - Los proyectos se listan con `ORDER BY orden ASC, id_proyecto DESC`.
 
 ---
@@ -219,7 +270,7 @@ Reglas de datos:
 
 1. **Visitante:** `Portafolio.vue` hace 6 GET al cargar (proyectos, CV, experiencia, certificaciones, casos técnicos, foto de perfil).
 2. **Login:** `Login.vue` → POST `auth.php` → guarda `{id, nickname, name}` en `localStorage` → `/admin`.
-3. **Admin:** `Home.vue` con pestañas Proyectos / Experiencia / Archivos / Casos técnicos.
+3. **Admin:** `Home.vue` con pestañas Proyectos / Experiencia / Archivos / Casos técnicos / Seguimiento laboral (esta última en `SeguimientoLaboral.vue`, que carga sus datos al abrirse).
 4. **Protección de `/admin`:** solo revisa `localStorage` (no hay token ni sesión en servidor).
 
 ---
@@ -250,13 +301,22 @@ Reglas de datos:
 - Tarjetas de proyecto: segundo renglón "Periodo · Estado".
 - **Casos técnicos** (v1.6.0): franja opcional entre Proyectos y Certificaciones, con tarjetas anchas de texto (sin imagen ni ventana de detalle). Si no hay casos o falla la carga, la franja no se muestra. La descripción usa `bloquesDeTexto()` (párrafos y viñetas, sin encabezados).
 
+## 7.3 Seguimiento laboral (v1.8.0)
+
+- Tres niveles: **empresa → oportunidades → bitácora**. El estado vive en la oportunidad; la empresa muestra el de su oportunidad más reciente ("Identificada" si no tiene ninguna).
+- Estados: Identificada, Investigando, Contactada, Postulada, Entrevista, Evaluación técnica, Oferta, Rechazada, Descartada, Sin respuesta. Los tres últimos son **cerrados**: no cuentan como activos ni aparecen en "Próximos seguimientos".
+- Las listas de estados, modalidades y tipos de actividad están en dos lugares que deben coincidir: constantes de `models/Oportunidad.php` y `models/Evento.php` (validación) y constantes al inicio de `SeguimientoLaboral.vue`.
+- Indicadores: "Postulaciones" = oportunidades con fecha de postulación o en estado Postulada, Entrevista, Evaluación técnica u Oferta. "Entrevistas" = actividades de tipo Entrevista en las bitácoras.
+- Los filtros se aplican en el navegador (no hay parámetros de filtro en la API).
+- `SeguimientoLaboral.vue` repite los estilos de tabla y botones de `Home.vue` porque allá están con `scoped`.
+
 ---
 
 ## 8. Pendientes / deuda técnica (backlog)
 
 | # | Prioridad | Tema |
 |---|---|---|
-| 1 | Alta | **API sin autenticación**: POST/PUT/DELETE abiertos en producción. Agregar token o sesión. |
+| 1 | **Urgente** | **API sin autenticación**: POST/PUT/DELETE abiertos en producción. Desde la v1.8.0 también importan los GET: `empresas.php`, `oportunidades.php` y `eventos.php` devuelven datos privados (salarios, contactos, notas). No cargar datos reales del seguimiento en producción hasta resolverlo. Lo implementa Roberto. |
 | 3 | Media | La contraseña local ya salió del código (v1.2.1), pero **sigue en el historial de Git** → cambiarla en la PC original y/o hacer privado el repo. |
 | 4 | Media | URL de la API repetida en 3 componentes → `import.meta.env.VITE_API_URL`. |
 | 5 | Baja | Limpiar archivos `_old`, `conexion_local.php` y tabla `certificaciones`. |

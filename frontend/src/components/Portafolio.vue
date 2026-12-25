@@ -16,9 +16,9 @@
                     <div class="col-lg-6 text-center text-lg-start mb-4 mb-lg-0">
                         <p class="text-primary fw-bold mb-1">¡Hola Mundo! Mi nombre es:</p>
                         <h1 class="display-4 fw-bold mb-3">ROBERTO ALEXIS MEJIA OSORIO</h1>
-                        <h2 class="h4 fw-light text-muted mb-4">Desarrollador Full-Stack</h2>
+                        <h2 class="h4 fw-light text-muted mb-4">Ingeniero en Software | Backend e Integración de Sistemas</h2>
                         <p class="lead mb-4">
-                            Construyo aplicaciones web modernas, conectando interfaces interactivas e intuitivas con bases de datos robustas y seguras.
+                            Desarrollo soluciones de software para sistemas empresariales, integrando aplicaciones, automatizando procesos y construyendo herramientas que conectan la lógica de negocio con tecnología.
                         </p>
                         <div class="d-grid gap-2 d-md-flex justify-content-md-start">
                             <a href="#proyectos" class="btn btn-primary btn-lg px-4 me-md-2">Ver Proyectos</a>

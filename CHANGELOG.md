@@ -7,9 +7,36 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 ## [Sin publicar]
 
 ### Pendiente
-- Autenticación en la API (POST/PUT/DELETE abiertos).
+- Autenticación en la API (POST/PUT/DELETE abiertos). **Urgente desde la v1.8.0:** los GET de `empresas.php`, `oportunidades.php` y `eventos.php` devuelven datos privados.
 - Mover la URL de la API a `VITE_API_URL`.
 - Limpieza de archivos `_old`, `conexion_local.php` y tabla `certificaciones`.
+
+---
+
+## [1.8.0] — 2026-12-24
+
+### Agregado
+- **Seguimiento laboral:** quinta pestaña del panel de administración, privada (no aparece en la página pública). Lleva las empresas objetivo, las oportunidades de cada una y la bitácora de contactos.
+- **Empresas:** nombre, sitio web, sector, ubicación, prioridad A/B/C, canal de contacto, un contacto (nombre, puesto, correo, teléfono) y notas. Su estado es el de su oportunidad más reciente; sin oportunidades aparece como "Identificada".
+- **Oportunidades:** puesto, descripción, enlace de la vacante, salario mínimo y máximo (bruto, neto o sin definir), modalidad, ubicación, fuente, estado, fecha de postulación y próximo seguimiento. Estados: Identificada, Investigando, Contactada, Postulada, Entrevista, Evaluación técnica, Oferta, Rechazada, Descartada, Sin respuesta.
+- **Bitácora por oportunidad:** cada actividad (Correo, Llamada, Mensaje, Entrevista, Prueba técnica, Respuesta, Nota) guarda fecha, resultado y siguiente acción. Al registrarla se puede cambiar el estado de la oportunidad y la fecha del próximo seguimiento; al pasar a "Postulada" se anota la fecha de postulación si no había una.
+- **Próximos seguimientos:** lista de oportunidades activas con fecha de seguimiento, de la más urgente a la más lejana, con aviso de vencidos.
+- **Indicadores:** empresas, oportunidades activas, postulaciones y entrevistas.
+- **Filtros:** búsqueda por texto, prioridad, estado (incluye "Solo activas"), modalidad, fuente y salario mínimo.
+
+### Cambiado
+- La barra del admin se pliega en pantallas menores a 1200 px (antes 992 px) para que quepan las cinco pestañas en un renglón.
+- Encabezado de la página pública: el título pasa de "Desarrollador Full-Stack" a **"Ingeniero en Software | Backend e Integración de Sistemas"** y el texto introductorio habla de soluciones para sistemas empresariales, integración de aplicaciones y automatización de procesos.
+
+### Base de datos
+`database/migrations/006_seguimiento_laboral.sql` — correr en local y en Railway **antes** de desplegar el backend. Crea `empresas`, `oportunidades` y `seguimiento_eventos`. Son las primeras tablas con llaves foráneas (`ON DELETE CASCADE`): borrar una empresa borra sus oportunidades y la bitácora de cada una.
+
+### Seguridad
+- Los tres endpoints nuevos quedan **sin autenticación**, igual que el resto de la API. No cargar datos reales en producción hasta que la API exija sesión o token (pendiente a cargo de Roberto).
+
+### Archivos
+- Nuevos: `database/migrations/006_seguimiento_laboral.sql`, `backend/config/entrada.php`, `backend/models/Empresa.php`, `backend/models/Oportunidad.php`, `backend/models/Evento.php`, `backend/public/empresas.php`, `backend/public/oportunidades.php`, `backend/public/eventos.php`, `frontend/src/components/SeguimientoLaboral.vue`
+- Modificados: `frontend/src/components/Home.vue`, `frontend/src/components/Portafolio.vue`
 
 ---
 
@@ -43,6 +70,7 @@ Duración, puntuación (`evaluacion`) y nivel ya existían desde la migración 0
 
 ### Contenido (producción)
 - 2026-12-24: publicado el caso técnico "Bloqueo recurrente de la tienda en línea de Odoo 17".
+- 2026-12-24: cargadas 6 credenciales: EF SET Certificate (Idiomas); Programación con Python, Tester y Evaluador de procesos (Formación tecnológica); Desarrollador de contenido digital y Creación de modelos 3D (Otras áreas de formación). Se borraron las dos de ejemplo (Inglés B2 de Cambridge y PHP 8 de Udemy).
 
 ### Archivos
 - Nuevo: `database/migrations/005_credenciales.sql`
