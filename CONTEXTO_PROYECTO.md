@@ -2,7 +2,7 @@
 
 > Documento de contexto para trabajar el proyecto con Claude (Proyecto de Claude) y para el repositorio.
 > Mantener actualizado junto con `CHANGELOG.md`.
-> Última actualización: 2026-12-28 · Versión actual: **v1.9.1**
+> Última actualización: 2026-12-28 · Versión actual: **v1.9.2**
 
 ---
 

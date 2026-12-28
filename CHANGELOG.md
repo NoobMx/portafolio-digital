@@ -11,12 +11,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 - Mover la URL de la API a `VITE_API_URL`.
 - Borrar la tabla `certificaciones` de las BDs locales antiguas.
 
-### Eliminado
-- Archivos sobrantes `backend/models/File_old.php`, `frontend/src/components/Home_old.vue` y `Portafolio_old.vue`, y el código anterior que había quedado comentado en `router.js`, `Home.vue` y `Login.vue`.
-
 ---
 
-## [1.9.1] — 2026-12-28
+## [1.9.2] — 2026-12-28
 
 ### Corregido
 - Producción: abrir o recargar directamente `/admin` o `/login` daba 404 en Vercel. `frontend/vercel.json` entrega `index.html` para esas rutas y Vue Router decide qué mostrar.
@@ -26,6 +23,13 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 
 ### Archivos
 - Nuevo: `frontend/vercel.json`
+
+---
+
+## [1.9.1] — 2026-12-24
+
+### Eliminado
+- Archivos sobrantes `backend/models/File_old.php`, `frontend/src/components/Home_old.vue` y `Portafolio_old.vue`, y el código anterior que había quedado comentado en `router.js`, `Home.vue` y `Login.vue`.
 
 ---
 
