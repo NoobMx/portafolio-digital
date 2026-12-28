@@ -16,6 +16,19 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 
 ---
 
+## [1.9.1] — 2026-12-28
+
+### Corregido
+- Producción: abrir o recargar directamente `/admin` o `/login` daba 404 en Vercel. `frontend/vercel.json` entrega `index.html` para esas rutas y Vue Router decide qué mostrar.
+
+### Despliegue
+- 2026-12-28: configurada la variable `JWT_SECRET` en Railway; el login con JWT ya funciona en producción.
+
+### Archivos
+- Nuevo: `frontend/vercel.json`
+
+---
+
 ## [1.9.0] — 2026-12-24
 
 ### Agregado

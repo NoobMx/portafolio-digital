@@ -2,7 +2,7 @@
 
 > Documento de contexto para trabajar el proyecto con Claude (Proyecto de Claude) y para el repositorio.
 > Mantener actualizado junto con `CHANGELOG.md`.
-> Última actualización: 2026-12-24 · Versión actual: **v1.9.0**
+> Última actualización: 2026-12-28 · Versión actual: **v1.9.1**
 
 ---
 
@@ -40,6 +40,7 @@ npm run dev   # abrir en http://localhost:5173 (no 127.0.0.1)
 ```
 
 - El frontend elige la API solo: en `localhost` usa `http://localhost:9000/`, en otro dominio usa Railway (`basePath` en cada componente).
+- El frontend en producción está en **Vercel** (`https://portafolio-digital-phi.vercel.app`). `frontend/vercel.json` entrega `index.html` para cualquier ruta sin archivo propio; sin él, abrir o recargar `/admin` o `/login` da 404 (en local lo resuelve Vite).
 - El backend usa las variables de Railway (`PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSWORD`). Si no existen, lee `backend/config/local.php`.
 - `local.php` es la configuración **de cada PC** (contiene la contraseña local y `jwt_secret`) y Git lo ignora. Plantilla: `local.example.php`.
 - La clave que firma los tokens es `JWT_SECRET` en Railway y `jwt_secret` en `local.php` (32 caracteres o más, distinta en cada entorno). Generarla: `php -r "echo bin2hex(random_bytes(32));"`.
